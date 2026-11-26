@@ -521,7 +521,7 @@ function qPool(c){const base=Q[c].map((q,x)=>({q,t:(QT[c]||'mmmmm')[x]})),d=S.di
 
 
 /* ---- figurer ---- */
-const CH=[{id:'katt',n:'Katten'},{id:'robot',n:'Roboten'},{id:'dino',n:'Dinon'},{id:'pilot',n:'Piloten'},{id:'astro',n:'Astronauten'},{id:'pirat',n:'Piraten'},{id:'pingvin',n:'Pingvinen',need:1},{id:'uggla',n:'Ugglan',need:2},{id:'drake',n:'Draken',need:3},{id:'ninja',n:'Ninjan',need:5},{id:'spoke',n:'Spöket',need:6},{id:'enhorning',n:'Enhörningen',need:8},{id:'hund',n:'Hunden',need:9},{id:'panda',n:'Pandan',need:11},{id:'kung',n:'Kungen',need:14},{id:'alien',n:'Rymdvarelsen',need:18},{id:'ordf',n:'Ordföranden'}];
+const CH=[{id:'katt',n:'Katten'},{id:'robot',n:'Roboten'},{id:'dino',n:'Dinon'},{id:'pilot',n:'Piloten'},{id:'astro',n:'Astronauten'},{id:'pirat',n:'Piraten'},{id:'pingvin',n:'Pingvinen',need:1},{id:'uggla',n:'Ugglan',need:2},{id:'drake',n:'Draken',need:3},{id:'ninja',n:'Ninjan',need:5},{id:'spoke',n:'Spöket',need:6},{id:'enhorning',n:'Enhörningen',need:8},{id:'hund',n:'Hunden',need:9},{id:'panda',n:'Pandan',need:11},{id:'kung',n:'Kungen',need:14},{id:'alien',n:'Rymdvarelsen',need:18},{id:'ordf',n:'Ordföranden',need:22,req:'winhard'}];
 function charSVG(id,col,cls='tok'){const pc=col;if(id==='ordf')col='#ffd23f';
   const eyes=(y=17)=>`<circle cx="16" cy="${y}" r="2.8" fill="#fff"/><circle cx="24" cy="${y}" r="2.8" fill="#fff"/><circle cx="16.6" cy="${y+.4}" r="1.5" fill="#222"/><circle cx="24.6" cy="${y+.4}" r="1.5" fill="#222"/>`;
   const smile=(y=22)=>`<path d="M16 ${y}q4 3.5 8 0" stroke="#222" stroke-width="1.6" fill="none" stroke-linecap="round"/>`;
@@ -675,14 +675,14 @@ const MEDALS=[['first','Första köpet','Köp ditt första land','🛒'],['group
  ['general','Segerherre','Vinn en strid med militären','⚔️'],['defender','Försvararen','Stå emot ett anfall','🛡️'],['peace','Fredsmäklaren','Sluta ett fredsavtal','🕊️'],['mission','Hemlig agent','Klara ditt hemliga uppdrag','🎯']];
 let MED=store.get('jr_medals')||{};
 const medalCount=()=>Object.keys(MED).length;
-const unlocked=c=>!c.need||medalCount()>=c.need;
+const unlocked=c=>(!c.need||medalCount()>=c.need)&&(!c.req||!!MED[c.req]);
 function medal(id){if(MED[id])return;const m=MEDALS.find(x=>x[0]===id);if(!m)return;const before=CH.filter(unlocked).length;MED[id]=Date.now();store.set('jr_medals',MED);
   setTimeout(()=>{toast(`🏅 <b>Ny medalj:</b> ${m[3]} ${m[1]}`);sfx('win');confetti(innerWidth/2,80,80);
     const nu=CH.filter(unlocked);if(nu.length>before)setTimeout(()=>toast(`🔓 <b>Ny figur upplåst:</b> ${nu[nu.length-1].n}! Välj den i menyn.`),900)},400)}
 function checkOwn(k){const q=S.players[k];if(!q||q.ai)return;const mine=COUNTRIES.filter(i=>S.own[i]===k);if(mine.length)medal('first');
   if(Object.keys(GC).some(g=>fullGroup(g,k)))medal('group');if(mine.length>=6)medal('world');if(mine.filter(i=>S.h[i]===5).length>=3)medal('landmark3');if(Object.keys(CONT).every(c=>mine.some(i=>SQ[i].c===c)))medal('continents')}
 function showMedals(){$('medalCard').innerHTML=`<h2>🏅 Medaljer ${medalCount()}/${MEDALS.length}</h2><div class="medals">${MEDALS.map(m=>`<div class="medal${MED[m[0]]?'':' no'}"><span>${m[3]}</span><div><b>${m[1]}</b><small>${m[2]}</small></div></div>`).join('')}</div>
-  <p style="font-size:14px">${CH.filter(c=>c.need).map(c=>`${unlocked(c)?'🔓':'🔒'} ${c.n}: ${c.need} medaljer`).join(' · ')}</p><button class="big" id="medalClose">Stäng</button>`;
+  <p style="font-size:14px">${CH.filter(c=>c.need).map(c=>`${unlocked(c)?'🔓':'🔒'} ${c.n}: ${c.need} medaljer${c.req?' + vinn mot datorn på Svår':''}`).join(' · ')}</p><button class="big" id="medalClose">Stäng</button>`;
   $('ovMedals').hidden=false;$('medalClose').onclick=()=>$('ovMedals').hidden=true}
 /* -- sabotage -- */
 async function sabotage(p){const k=idx(p);
@@ -908,7 +908,7 @@ const AB={katt:['😼','Nio liv','Nästa avgift du ska betala blir gratis.'],rob
  drake:['🔥','Eldsprut','Ditt nästa anfall är gratis och får +3.'],ninja:['🥷','Smyganfall','Ditt nästa anfall går rakt förbi murar.'],
  spoke:['👻','Skrämma','Skräm en motståndare så att hen hamnar i Passkontrollen.'],enhorning:['🦄','Magi','Bygg ett gratis hus i ett land där du får bygga.'],
  hund:['🦴','Apport','Hunden hämtar ett slumpat specialkort: FN-kort, sabotagekort eller diplomatpass.'],panda:['🕊️','Fredsduva','Fred med alla motståndare i 3 rundor.'],
- kung:['👑','Kunglig skatt','Alla andra spelare betalar 30 kr till dig (mer på svårare nivå).'],ordf:['📋','Föreningsbidrag','Få 40 kr för varje land du äger (mer på svårare nivå).'],alien:['🛸','Bortförande','Byt plats med valfri motståndares figur.']};
+ kung:['👑','Kunglig skatt','Alla andra spelare betalar 30 kr till dig (mer på svårare nivå).'],ordf:['📋','Årsmöte','Alla andra spelare betalar 25 kr till dig för varje land du äger (mer på svårare nivå).'],alien:['🛸','Bortförande','Byt plats med valfri motståndares figur.']};
 const AB_CD=4;
 const abReady=p=>!!AB[p.ch]&&S.round>=(p.abR||2);
 const abLeft=p=>Math.max(0,(p.abR||2)-S.round);
@@ -940,7 +940,7 @@ async function abilityRun(p,auto){const k=idx(p),a=AB[p.ch];if(!a)return false;c
   case 'hund':{const c=SHOP[Math.floor(rnd01()*SHOP.length)];p[c[0]]=(p[c[0]]||0)+1;log(`🦴 ${p.name}s hund apporterar ett ${c[1]}!`);break}
   case 'panda':{for(const q of foes)if(!atPeace(k,idx(q)))(S.peace=S.peace||[]).push({a:k,b:idx(q),until:S.round+2});log(`🕊️ ${p.name} sluter fred med alla i 3 rundor!`);break}
   case 'kung':{const v=Math.round(30*MM());for(const q of foes)pay(q,v,k);log(`👑 ${p.name} tar ut kunglig skatt: ${v} kr från alla!`);break}
-  case 'ordf':{const n=Math.max(1,own(k).length),v=Math.round(40*n*MM());p.money+=v;log(`📋 ${p.name} söker föreningsbidrag och får ${v} kr!`);break}
+  case 'ordf':{const n=Math.max(1,own(k).length),v=Math.round(25*n*MM());for(const q of foes)pay(q,v,k);log(`📋 ${p.name} kallar till årsmöte – alla betalar ${v} kr i medlemsavgift!`);break}
   case 'alien':{const q=await pickFoe('🛸 Byt plats med vem?');if(!q)return false;const t=q.pos;q.pos=p.pos;p.pos=t;log(`🛸 ${p.name} byter plats med ${q.name}!`);break}
   default:return false}
   p.abR=S.round+AB_CD;toast(`${a[0]} ${p.name}: ${a[1]}!`);sfx('win');render();return true}
@@ -1239,7 +1239,7 @@ function showEnd(){const rank=S.players.map((q,k)=>({q,k,w:q.out?-1:worth(k)})).
 
 /* ---- meny ---- */
 let optDiff=store.get('jr_diff')||'medium',optAI=store.get('jr_ai')??2,optLen=store.get('jr_len')??20,optNH=store.get('jr_nh')||1;
-let optHum=store.get('jr_hum')||[];for(let k=0;k<4;k++)if(!optHum[k])optHum[k]={name:'Spelare '+(k+1),ch:CH[k].id};
+let optHum=store.get('jr_hum')||[];for(let k=0;k<4;k++){if(!optHum[k])optHum[k]={name:'Spelare '+(k+1),ch:CH[k].id};const c=CH.find(x=>x.id===optHum[k].ch);if(!c||!unlocked(c))optHum[k].ch=CH.find(x=>unlocked(x)&&!optHum.some((h,j)=>j!==k&&h&&h.ch===x.id)).id}
 let setAI=()=>{};
 function seg(id,val,set){const el=$(id);const paint=()=>el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==String(val)));paint();
   el.onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;val=isNaN(+b.dataset.v)?b.dataset.v:+b.dataset.v;set(val);paint();sfx('tap')};return v=>{val=v;paint()}}
@@ -1247,7 +1247,7 @@ function saveHum(){store.set('jr_hum',optHum);store.set('jr_nh',optNH)}
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 function renderHumans(){const one=optNH===1;
   $('humans').innerHTML=optHum.slice(0,optNH).map((h,k)=>`<div class="hum" style="--c:${PC[k]}">${one?`<input data-h="${k}" maxlength="14" aria-label="Ditt namn till topplistan" placeholder="Ditt namn (till topplistan)" value="${esc(h.name)}">`:`<input data-h="${k}" maxlength="14" aria-label="Namn för spelare ${k+1}" value="${esc(h.name)}">`}
-   ${AB[h.ch]?`<p class="abl">${AB[h.ch][0]} <b>${AB[h.ch][1]}:</b> ${AB[h.ch][2]}</p>`:''}<div class="chars">${CH.map(c=>{const ok=unlocked(c);return `<button data-h="${k}" data-c="${c.id}" aria-label="${c.n}${ok?'':' (låst)'}" aria-pressed="${h.ch===c.id}"${ok?'':' disabled'}>${charSVG(c.id,ok?PC[k]:'#9aa7b5','')}${ok?'':`<span class="lk">🔒${c.need}</span>`}</button>`}).join('')}</div></div>`).join('');
+   ${AB[h.ch]?`<p class="abl">${AB[h.ch][0]} <b>${AB[h.ch][1]}:</b> ${AB[h.ch][2]}</p>`:''}<div class="chars">${CH.map(c=>{const ok=unlocked(c);return `<button data-h="${k}" data-c="${c.id}" aria-label="${c.n}${ok?'':' (låst)'}" aria-pressed="${h.ch===c.id}"${ok?'':' disabled'}>${charSVG(c.id,ok?PC[k]:'#9aa7b5','')}${ok?'':`<span class="lk">🔒${c.need}${c.req?'🏆':''}</span>`}</button>`}).join('')}</div></div>`).join('');
   if(optNH+optAI>4)optAI=4-optNH;if(optNH+optAI<2)optAI=2-optNH;setAI(optAI);store.set('jr_ai',optAI);
   $('segAI').querySelectorAll('button').forEach(b=>{const v=+b.dataset.v;b.disabled=optNH+v>4||optNH+v<2});
   }
@@ -1281,7 +1281,7 @@ document.addEventListener('visibilitychange',()=>{if(AC){document.hidden?AC.susp
    rooms/KOD/prompts frågor från värden till en viss spelares mobil */
 const FIREBASE_CONFIG={apiKey:"AIzaSyBB38p27cuGgJXETEio4Ov0FBwkS1qq0yE",authDomain:"jorden-runt-61984.firebaseapp.com",databaseURL:"https://jorden-runt-61984-default-rtdb.europe-west1.firebasedatabase.app",projectId:"jorden-runt-61984",storageBucket:"jorden-runt-61984.firebasestorage.app",messagingSenderId:"248289878054",appId:"1:248289878054:web:8dd95dbc38b68035b9c6e7"};
 let ONLINE=false,HOST=false,ROOM=null,FB=null,remoteCtx=false,WAIT=null,FX=[],lastFx=0,endShown=false,meta=null,unsub=[],LOB={},HOSTOFF=false;
-let lAI=0,lDiff=optDiff,lLen=optLen,oName=store.get('jr_oname')||'',oCh=store.get('jr_och')||'katt';
+let lAI=0,lDiff=optDiff,lLen=optLen,oName=store.get('jr_oname')||'',oCh=store.get('jr_och')||'katt';{const c=CH.find(x=>x.id===oCh);if(!c||!unlocked(c))oCh='katt'}
 const MYDEV=(()=>{let d=store.get('jr_dev');if(!d){d=Math.random().toString(36).slice(2,10)+Date.now().toString(36);store.set('jr_dev',d)}return d})();
 const mySeat=()=>S?S.players.findIndex(q=>!q.ai&&q.dev===MYDEV):-1;
 const isRemote=k=>ONLINE&&HOST&&!!S&&!!S.players[k]&&!S.players[k].ai&&S.players[k].dev!==MYDEV;
