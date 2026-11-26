@@ -416,7 +416,7 @@ body{background:radial-gradient(120% 70% at 50% -10%,#3f6fd1 0%,#24407e 45%,#162
   <li><b>Militär ⚔️:</b> varje land du äger ger styrka – rika länder mer än fattiga. En kasern 🪖 (kräver minst 2 hus i landet) ger +3. En gång per tur kan du betala 100 kr och anfalla ett hus hos någon annan. Båda slår en tärning och lägger till sin styrka – vinner du förstörs ett hus. <b>En 6:a är alltid fullträff</b> och förstör två hus.</li>
   <li><b>Länders egenskaper 🌍:</b> varje land har bonus i anfall och/eller försvar, t.ex. Bergsland +2 i försvar och Supermakt +2 i anfall. Tryck på ett land för att se dess egenskap.</li>
   <li><b>Mur 🧱:</b> (kräver minst 4 hus) tar emot anfallen istället för husen – 2 lager, 3 i bergsländer. Varje lyckat anfall spräcker ett lager och en 6:a krossar hela muren. Ett FN-kort 🇺🇳 stoppar ett anfall helt.</li>
-  <li><b>Förmågor ✨:</b> varje figur har en egen förmåga, t.ex. Kattens Nio liv eller Drakens Eldsprut. Tryck på figurens knapp i mitten av brädet. Efter användning laddas den om i 4 rundor.</li>
+  <li><b>Förmågor ✨:</b> varje figur har en egen förmåga, t.ex. Kattens Nio liv eller Drakens Eldsprut. Förmågan kan bara användas när du har ett <b>förmågekort ✨</b>. Kort vinner du på lyckohjulet, i vykorten eller genom att svara rätt på tre bonusfrågor i rad. Tryck sedan på figurens knapp i mitten av brädet.</li>
   <li><b>Fredsavtal 🤝:</b> föreslå fred i 3 rundor. Den som anfaller sin fredspartner bötar 200 kr.</li>
   <li><b>Hemligt uppdrag 🎯:</b> alla får ett hemligt mål. Klarar du det får du 400 kr.</li>
   <li><b>Medaljer:</b> klara uppdrag och lås upp nya figurer.</li>
@@ -649,7 +649,7 @@ const EVENTS={
  hurricane:()=>{alive().forEach(q=>pay(q,30,null,true));return{x:'🌀 Orkansäsong! Alla betalar 30 kr till Semesterkassan.'}}};
 function newEvent(){S.evHist=S.evHist||[];const id=rnd(Object.keys(EVENTS).filter(x=>!S.evHist.includes(x)));S.evHist.push(id);if(S.evHist.length>2)S.evHist.shift();const e=EVENTS[id]();S.ev={id,i:e.i??-1,x:e.x};log(`🌍 ${e.x}`);toast(`🌍 <b>Runda ${S.round}:</b> ${e.x}`);sfx('card')}
 /* -- lyckohjul -- */
-const WH=[['💵','+100',p=>{p.money+=100},'får 100 kr'],['🇺🇳','FN-kort',p=>{p.un=(p.un||0)+1},'får ett FN-kort som stoppar ett anfall'],['🎲','Extra slag',p=>{p.extra=true},'får ett extra tärningsslag'],['💵','+200',p=>{p.money+=200},'får 200 kr'],
+const WH=[['✨','Förmåga',p=>{p.abc=(p.abc||0)+1},'vinner ett förmågekort ✨'],['🇺🇳','FN-kort',p=>{p.un=(p.un||0)+1},'får ett FN-kort som stoppar ett anfall'],['🎲','Extra slag',p=>{p.extra=true},'får ett extra tärningsslag'],['💵','+200',p=>{p.money+=200},'får 200 kr'],
  ['🛂','Fripass',p=>{p.free++},'får ett diplomatpass'],['⚡','Sabotage',p=>{p.atk=(p.atk||0)+1},'får ett sabotagekort'],['🦹','Ficktjuv',p=>{pay(p,100,null,true)},'blir rånad av en ficktjuv: −100 kr'],['💰','Jackpot',p=>{p.money+=300},'vinner JACKPOTTEN: 300 kr']];
 const WCOL=['#ffd66b','#7fd3ff','#ffb3c7','#9be7a8','#ffd66b','#c7b5ff','#ff9a8a','#ffcf3a'];
 function wheelSVG(){let g='';for(let k=0;k<8;k++){const a0=(k*45-22.5-90)*Math.PI/180,a1=(k*45+22.5-90)*Math.PI/180;
@@ -720,6 +720,7 @@ async function auction(i,decl=-1){const sq=SQ[i];let bid=0,lead=-1;
   else log(`Ingen ville köpa ${nm(i)} på auktionen.`)}
 
 const CARDS=[
+ {x:'Du hittar ett förmågekort ✨ på flygplatsen! Din figur kan använda sin förmåga.',f:p=>{giveAb(p,'hittar ett förmågekort')}},
  {x:'Du vinner en danstävling i Brasilien! Få 150 kr.',f:p=>{p.money+=150}},
  {x:'Ditt flyg var överbokat – du får 100 kr i ersättning.',f:p=>{p.money+=100}},
  {x:'Du säljer vykort till turister. Få 50 kr.',f:p=>{p.money+=50}},
@@ -787,7 +788,7 @@ async function quizFor(p,i,bonus){
   const pool=qPool(nm(i)),list=pool.map(o=>o.q);let asked=Array.isArray(S.qi[i])?S.qi[i]:[];if(asked.length>=list.length)asked=[];const free=list.map((_,x)=>x).filter(x=>!asked.includes(x)),k=free[Math.floor(rnd01()*free.length)];S.qi[i]=[...asked,k];const qlvl=pool[k].t;const [q,right,...wrong]=list[k],opts=shuffle([right,...wrong]);
   const sp={flag:SQ[i].f,tag:`${solo()?'':p.name+' · '}${qlvl==='h'?'Svår fråga':qlvl==='e'?'Lätt fråga':'Fråga'} · ${nm(i)} · ${bonus} kr`,q,opts,right,bonus};
   const pk=idx(p),ans=isRemote(pk)?await remote('quiz',pk,sp):await quizUI(sp),ok=ans===right;
-  if(ok){p.money+=bonus;p.qr=(p.qr||0)+1;p.streak=(p.streak||0)+1;let extra=0;if(p.streak%3===0){extra=Math.round(100*MM());p.money+=extra;toast(`🔥 ${p.name}: tre rätt i rad! +${extra} kr`);if(!isRemote(pk))medal('streak')}
+  if(ok){p.money+=bonus;p.qr=(p.qr||0)+1;p.streak=(p.streak||0)+1;let extra=0;if(p.streak%3===0){extra=Math.round(100*MM());p.money+=extra;toast(`🔥 ${p.name}: tre rätt i rad! +${extra} kr`);giveAb(p,'svarar rätt tre gånger i rad');if(!isRemote(pk))medal('streak')}
     if(!isRemote(pk)){const qc=(store.get('jr_quizc')||0)+1;store.set('jr_quizc',qc);if(qc>=10)medal('quiz10');if(qc>=25)medal('quiz25')}
     log(`Rätt svar om ${nm(i)}! ${p.name} får ${bonus} kr${extra?` och ${extra} kr extra för tre rätt i rad`:''}.`)}
   else{p.streak=0;log(`Fel svar om ${nm(i)} – rätt var ${right}.`)}
@@ -909,9 +910,9 @@ const AB={katt:['😼','Nio liv','Nästa avgift du ska betala blir gratis.'],rob
  spoke:['👻','Skrämma','Skräm en motståndare så att hen hamnar i Passkontrollen.'],enhorning:['🦄','Magi','Bygg ett gratis hus i ett land där du får bygga.'],
  hund:['🦴','Apport','Hunden hämtar ett slumpat specialkort: FN-kort, sabotagekort eller diplomatpass.'],panda:['🕊️','Fredsduva','Fred med alla motståndare i 3 rundor.'],
  kung:['👑','Kunglig skatt','Alla andra spelare betalar 30 kr till dig (mer på svårare nivå).'],ordf:['📋','Årsmöte','Alla andra spelare betalar 25 kr till dig för varje land du äger (mer på svårare nivå).'],alien:['🛸','Bortförande','Byt plats med valfri motståndares figur.']};
-const AB_CD=4;
-const abReady=p=>!!AB[p.ch]&&S.round>=(p.abR||2);
-const abLeft=p=>Math.max(0,(p.abR||2)-S.round);
+const abReady=p=>!!AB[p.ch]&&(p.abc||0)>0;
+const abLeft=p=>p.abc||0;
+function giveAb(p,why){p.abc=(p.abc||0)+1;if(AB[p.ch]){log(`✨ ${p.name} ${why} – förmågan ${AB[p.ch][1]} kan användas!`);toast(`✨ ${p.name}: förmågekort! ${AB[p.ch][0]} ${AB[p.ch][1]}`)}}
 const abOk=p=>p.ch!=='pilot'||S.phase==='end';
 async function abilityRun(p,auto){const k=idx(p),a=AB[p.ch];if(!a)return false;const foes=alive().filter(q=>q!==p),pickFoe=async(title)=>{if(!foes.length)return null;
     if(auto){return foes.reduce((x,y)=>worth(idx(x))>worth(idx(y))?x:y)}const c=await ask({ch:p,title,text:'Välj en motståndare:',btns:foes.map(q=>[String(idx(q)),`${q.name} (${Math.floor(q.money)} kr)`]).concat([['no','Avbryt',1]])});return c==='no'?null:S.players[+c]};
@@ -943,10 +944,10 @@ async function abilityRun(p,auto){const k=idx(p),a=AB[p.ch];if(!a)return false;c
   case 'ordf':{const n=Math.max(1,own(k).length),v=Math.round(25*n*MM());for(const q of foes)pay(q,v,k);log(`📋 ${p.name} kallar till årsmöte – alla betalar ${v} kr i medlemsavgift!`);break}
   case 'alien':{const q=await pickFoe('🛸 Byt plats med vem?');if(!q)return false;const t=q.pos;q.pos=p.pos;p.pos=t;log(`🛸 ${p.name} byter plats med ${q.name}!`);break}
   default:return false}
-  p.abR=S.round+AB_CD;toast(`${a[0]} ${p.name}: ${a[1]}!`);sfx('win');render();return true}
+  p.abc=Math.max(0,(p.abc||0)-1);toast(`${a[0]} ${p.name}: ${a[1]}!`);sfx('win');render();return true}
 async function useAbility(p){const a=AB[p.ch];if(!a||!abReady(p))return;
   if(!abOk(p)){await ask({ch:p,title:`${a[0]} ${a[1]}`,text:'Den här förmågan används efter att du har slagit tärningarna.',btns:[['ok','Okej']]});return}
-  const c=await ask({ch:p,title:`${a[0]} ${a[1]}`,text:`${a[2]}<br><small>Efter användning laddas förmågan om i ${AB_CD} rundor.</small>`,btns:[['use','Använd!'],['no','Inte nu',1]]});
+  const c=await ask({ch:p,title:`${a[0]} ${a[1]}`,text:`${a[2]}<br><small>Du har ${p.abc} förmågekort ✨. Ett kort används.</small>`,btns:[['use','Använd!'],['no','Inte nu',1]]});
   if(c==='use')await abilityRun(p,false)}
 async function aiAbility(p){if(!abReady(p)||p.ch==='pilot'||rnd01()>.55)return;await abilityRun(p,true)}
 /* ---- militär ---- */
@@ -1074,7 +1075,7 @@ function midHTML(){const p=curP();let acts='',tools='';
     else if(S.phase==='roll'&&p.jail)acts=`<button class="act" data-act="roll"${dis}>Slå dubbel</button><button class="act alt" data-act="bail"${dis||p.money<50?' disabled':''}>Betala 50</button>${p.free?`<button class="act alt" data-act="free"${dis}>Diplomatpass</button>`:''}`;
     else if(S.phase==='roll')acts=`<button class="act${busy?'':' pulse'}" data-act="roll"${dis}>${S.doubles||p.extra===false&&0?'Slå igen!':'Slå tärningarna'}</button>`;
     else if(S.phase==='end')acts=`<button class="act" data-act="end"${dis}>Avsluta tur</button>`;
-    if(S.phase!=='buy'){if(p.atk>0)tools+=`<button class="tool" data-act="atk"${dis} aria-label="Sabotagekort">⚡<small>${p.atk}</small></button>`;if(!S.atkDone)tools+=`<button class="tool" data-act="war"${dis} aria-label="Anfall">⚔️</button>`;if(!S.peaceDone)tools+=`<button class="tool" data-act="peace"${dis} aria-label="Fredsavtal">🤝</button>`;if(AB[p.ch])tools+=`<button class="tool" data-act="ab"${dis||!abReady(p)?' disabled':''} aria-label="Förmåga: ${AB[p.ch][1]}">${AB[p.ch][0]}${abReady(p)?'':`<small>${abLeft(p)}</small>`}</button>`}}}
+    if(S.phase!=='buy'){if(p.atk>0)tools+=`<button class="tool" data-act="atk"${dis} aria-label="Sabotagekort">⚡<small>${p.atk}</small></button>`;if(!S.atkDone)tools+=`<button class="tool" data-act="war"${dis} aria-label="Anfall">⚔️</button>`;if(!S.peaceDone)tools+=`<button class="tool" data-act="peace"${dis} aria-label="Fredsavtal">🤝</button>`;if(AB[p.ch])tools+=`<button class="tool" data-act="ab"${dis||!abReady(p)?' disabled':''} aria-label="Förmåga: ${AB[p.ch][1]}">${AB[p.ch][0]}${abReady(p)?`<small>${p.abc}</small>`:''}</button>`}}}
   return `<div class="round">Runda ${S.maxR?Math.min(S.round,S.maxR):S.round}${S.maxR?` av ${S.maxR}`:''} · ${DNAME[S.diff]||'Medel'} · 🏖️ ${S.pot} kr</div>${solo()?'':`<div class="turn" style="font:400 18px 'Lilita One',sans-serif;color:${p.col};text-shadow:0 1px 0 #fff">${p.name}s tur</div>`}
   <div class="who">${charSVG(p.ch,p.col)}<div class="bubble${S.note?' card':''}">${S.note?'💌 '+S.note:(WAIT||S.log[0]||'')}</div></div>
   <div class="drow"><div class="dice">${S.dice.map(dieHTML).join('')}</div>${tools}</div><div class="acts">${acts}</div>`}
@@ -1128,7 +1129,7 @@ function render(){if(!S)return;ensureBoard();const bd=$('board');
   for(let i=0;i<N;i++){const h=cellHTML(SQ[i],i),old=bd.querySelector(`.cell[data-sq="${i}"]`);if(old&&cellCache[i]===h)continue;if(old)old.outerHTML=h;else bd.insertAdjacentHTML('afterbegin',h);cellCache[i]=h}$('mc').innerHTML=midHTML();$('evbar').innerHTML=S.ev&&!S.over?`🌍 <b>Världshändelse:</b> ${S.ev.x}`:'';placeBuildings();placeTokens();publish();
   $('players').innerHTML=S.players.map((q,k)=>{const n=S.own.filter(o=>o===k).length;
     return `<div class="pc${k===S.cur?' cur':''}${q.out?' out':''}" style="--c:${q.col}" data-pc="${k}">${charSVG(q.ch,q.col)}<span class="money">${q.out?'Konkurs':Math.floor(q.money)+' kr'}</span>
-    <small>${q.name}${q.ai&&P(q).n?' ('+P(q).n+')':''}${AB[q.ch]?` · ${AB[q.ch][0]}${abReady(q)?'':'⏳'+abLeft(q)}`:''} · ${n} ${n===1?'land':'länder'} · ⚔️${strength(k)}${q.un?' · 🇺🇳'+q.un:''}${q.jail?' · 🛂':''}${q.free?' · 🛂pass':''}${q.atk?' · ⚡'+q.atk:''}</small></div>`}).join('');
+    <small>${q.name}${q.ai&&P(q).n?' ('+P(q).n+')':''}${AB[q.ch]?` · ${AB[q.ch][0]}✨${abLeft(q)}`:''} · ${n} ${n===1?'land':'länder'} · ⚔️${strength(k)}${q.un?' · 🇺🇳'+q.un:''}${q.jail?' · 🛂':''}${q.free?' · 🛂pass':''}${q.atk?' · ⚡'+q.atk:''}</small></div>`}).join('');
   S.players.forEach((q,k)=>{const d=Math.floor(q.money)-Math.floor(lastMoney[k]??q.money);if(d&&!q.out)floatAt(document.querySelector(`[data-pc="${k}"]`),(d>0?'+':'')+d+' kr',d>0?'#5ee6a0':'#ff8a8a')});
   lastMoney=S.players.map(q=>q.money);
   const vw=viewer(),mine=S.own.map((o,i)=>o===vw?i:-1).filter(i=>i>=0);
