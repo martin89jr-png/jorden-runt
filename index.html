@@ -350,6 +350,8 @@ body{background:radial-gradient(120% 70% at 50% -10%,#3f6fd1 0%,#24407e 45%,#162
 .quick{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.quick button{min-height:40px;border:1.5px solid #e3e9f2;background:#fff;border-radius:12px;font-weight:800;padding:0 10px}
 .chatin{display:flex;gap:6px}.chatin input{flex:1;min-height:46px;border-radius:12px;border:2px solid #cfe0ec;padding:0 12px;font:700 16px Nunito,sans-serif}
 .chatin button{min-height:46px;border:0;border-radius:12px;background:var(--p);color:#fff;font:600 17px Fredoka,sans-serif;padding:0 14px}
+.abl{margin:2px 0 0;font-size:13px;text-align:left;line-height:1.35}
+.cell.walled.cracked::after{border-image:repeating-linear-gradient(90deg,#b3bac3 0 4px,transparent 4px 7px,#8f98a3 7px 10px,transparent 10px 12px) 3}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <div class="cloud" style="top:8%;animation-duration:70s;animation-delay:-20s"></div>
@@ -411,7 +413,10 @@ body{background:radial-gradient(120% 70% at 50% -10%,#3f6fd1 0%,#24407e 45%,#162
   <li><b>Världshändelser:</b> varje ny runda händer något i världen – turistboom, flygstrejk, byggrea med mera.</li>
   <li><b>Lyckohjulet:</b> passerar du Flygplatsen får du snurra hjulet. Pengar, extra slag, diplomatpass, sabotagekort – eller en ficktjuv!</li>
   <li><b>Sabotagekort ⚡:</b> spela under din tur. Strejk stänger av avgiften i ett land i två rundor, tullkontroll tar 100 kr från en spelare.</li>
-  <li><b>Militär ⚔️:</b> varje land du äger ger styrka – rika länder mer än fattiga. En kasern 🪖 (kräver minst 2 hus i landet) ger +3. En gång per tur kan du betala 100 kr och anfalla ett hus hos någon annan. Båda slår en tärning och lägger till sin styrka – vinner du förstörs ett hus. En skyddsmur 🛡️ (kräver minst 4 hus) ger +3 i försvar och ett FN-kort 🇺🇳 stoppar ett anfall helt.</li>
+  <li><b>Militär ⚔️:</b> varje land du äger ger styrka – rika länder mer än fattiga. En kasern 🪖 (kräver minst 2 hus i landet) ger +3. En gång per tur kan du betala 100 kr och anfalla ett hus hos någon annan. Båda slår en tärning och lägger till sin styrka – vinner du förstörs ett hus. <b>En 6:a är alltid fullträff</b> och förstör två hus.</li>
+  <li><b>Länders egenskaper 🌍:</b> varje land har bonus i anfall och/eller försvar, t.ex. Bergsland +2 i försvar och Supermakt +2 i anfall. Tryck på ett land för att se dess egenskap.</li>
+  <li><b>Mur 🧱:</b> (kräver minst 4 hus) tar emot anfallen istället för husen – 2 lager, 3 i bergsländer. Varje lyckat anfall spräcker ett lager och en 6:a krossar hela muren. Ett FN-kort 🇺🇳 stoppar ett anfall helt.</li>
+  <li><b>Förmågor ✨:</b> varje figur har en egen förmåga, t.ex. Kattens Nio liv eller Drakens Eldsprut. Tryck på figurens knapp i mitten av brädet. Efter användning laddas den om i 4 rundor.</li>
   <li><b>Fredsavtal 🤝:</b> föreslå fred i 3 rundor. Den som anfaller sin fredspartner bötar 200 kr.</li>
   <li><b>Hemligt uppdrag 🎯:</b> alla får ett hemligt mål. Klarar du det får du 400 kr.</li>
   <li><b>Medaljer:</b> klara uppdrag och lås upp nya figurer.</li>
@@ -618,6 +623,14 @@ function canSell(i){const sq=SQ[i];return sq.t==='p'&&S.h[i]>0&&S.h[i]>=Math.max
 function canMort(i){const sq=SQ[i];return !S.mort[i]&&(sq.t==='fly'||groupIdx(sq.g).every(j=>!S.h[j]))}
 const worth=k=>{const p=S.players[k];let w=p.money;S.own.forEach((o,i)=>{if(o===k)w+=(S.mort[i]?SQ[i].p/2:SQ[i].p)+(S.h[i]?S.h[i]*HC[SQ[i].g]:0)});return w};
 const COUNTRIES=SQ.map((s,i)=>s.t==='p'?i:-1).filter(i=>i>=0);
+/* länders egenskaper: [anfall, försvar, beskrivning] */
+const TRAIT={'Madagaskar':[0,1,'Ö'],'Uganda':[1,0,'Unga och snabba'],'Etiopien':[0,2,'Bergsland'],'Kenya':[1,0,'Snabba löpare'],'Egypten':[0,1,'Öken'],'Indien':[1,0,'Stort folk'],
+ 'Mexiko':[0,1,'Djungel'],'Brasilien':[1,0,'Stort land'],'Kina':[1,1,'Stort land'],'Spanien':[1,0,'Sjöfarare'],'Italien':[0,1,'Gamla stadsmurar'],'Kanada':[0,1,'Kallt klimat'],
+ 'Frankrike':[1,1,'Fästningar'],'Japan':[1,1,'Ö'],'Sverige':[0,1,'Djupa skogar'],'USA':[2,0,'Supermakt'],'Schweiz':[0,2,'Bergsland'],'Norge':[0,2,'Fjäll och fjordar']};
+const trait=i=>TRAIT[nm(i)]||[0,0,''];
+const defB=i=>trait(i)[1];
+const atkB=k=>Math.max(0,...COUNTRIES.filter(i=>S.own[i]===k&&!S.mort[i]).map(i=>trait(i)[0]));
+const wallMax=i=>2+(defB(i)>=2?1:0);
 const rnd=a=>a[Math.floor(rnd01()*a.length)];
 const alive=()=>S.players.filter(q=>!q.out);
 const hcost=i=>Math.round(HC[SQ[i].g]*(S.ev&&S.ev.id==='sale'?.5:1));
@@ -792,6 +805,7 @@ async function land(p){if(p.out)return;const i=p.pos,sq=SQ[i],k=idx(p);
     else if(o!==k){if(S.mort[i])log(`${nm(i)} är pantsatt – ingen avgift.`);
       else if(sq.t==='fly'&&S.ev&&S.ev.id==='strike')log('✈️ Flygstrejk – ingen avgift den här rundan.');
       else if(S.strike&&S.strike[i]>=S.round)log(`🚫 Strejk i ${nm(i)} – ingen avgift!`);
+      else if(p.freeRent){p.freeRent=false;log(`😼 Nio liv! ${p.name} slipper betala i ${nm(i)}.`);toast(`😼 ${p.name} slapp betala tack vare Nio liv!`)}
       else{const r=rent(i);log(`${p.name} betalar ${r} kr till ${obj(o)} för besöket i ${nm(i)}.`);pay(p,r,o)}}
     else log(`${p.name} är hemma i ${p.name==='Du'?'ditt':'sitt'} eget ${nm(i)}.`)}
   else if(sq.t==='tax'){if(S.ev&&S.ev.id==='taxfree')log('💸 Skattefri runda – ingen flygskatt!');else{log(`Flygskatt! ${p.name} betalar ${sq.a} kr till Semesterkassan.`);pay(p,sq.a,null,true)}}
@@ -804,6 +818,7 @@ async function land(p){if(p.out)return;const i=p.pos,sq=SQ[i],k=idx(p);
   else if(sq.t==='bazaar')await bazaar(p);
   else if(sq.t==='space')await spacebase(p);
   render()}
+function afterAb(){if(S.phase==='')S.phase='end'}
 function afterLand(){const p=curP();if(S.phase==='buy')return;if(!S.again&&p.extra&&!p.jail&&!p.out){p.extra=false;S.phase='roll';log(`🎲 ${p.name} använder sitt extra slag!`);return}S.phase=S.again&&!p.jail&&!p.out?'roll':'end'}
 
 /* ---- tur ---- */
@@ -839,6 +854,7 @@ function aiBuild(p){const k=idx(p);
 async function aiTurn(){if(aiRunning)return;aiRunning=true;const p=curP();render();await sleep(800);
   if(p.jail){if(p.free){p.free--;p.jail=0;log(`${p.name} visar sitt diplomatpass och reser vidare.`)}
     else if(p.money>D().bail){pay(p,50,null,true);p.jail=0;log(`${p.name} betalar 50 kr och reser vidare.`)}render()}
+  if(!S.over&&!p.out)await aiAbility(p);
   while(!S.over&&!p.out&&S.phase==='roll'&&curP()===p){await doRoll();await sleep(650)}
   if(!S.over&&!p.out){await aiOffer(p);if(!S.over&&!p.out)await aiMilitary(p);if(p.atk>0&&rnd01()<.7)aiSabotage(p);aiBuild(p)}render();await sleep(450);aiRunning=false;if(!S.over)endTurn()}
 
@@ -882,6 +898,55 @@ async function spacebase(p){const k=idx(p),cost=100;if(p.money<cost){log(`${p.na
   if(!p.ai){const c=document.querySelector(`.cell[data-sq="${t}"]`);if(c){const r=c.getBoundingClientRect();confetti(r.left+r.width/2,r.top+r.height/2,40)}}else toast(`🚀 ${p.name} teleporterade sig till ${SQ[t].f} ${nm(t)}`);
   await land(p)}
 
+
+/* ---- figurernas förmågor ---- */
+const AB={katt:['😼','Nio liv','Nästa avgift du ska betala blir gratis.'],robot:['💾','Hacka banken','Få 150 kr direkt (mer på svårare nivå).'],
+ dino:['🦶','Stampa','Krossa ett hus hos en motståndare utan strid. Finns det mur tar muren smällen.'],pilot:['🛩️','Privatjet','Efter ditt slag: flyg gratis till valfri ruta (inte till länder med mur).'],
+ astro:['🚀','Raketstart','Få ett extra tärningsslag den här turen.'],pirat:['🏴‍☠️','Plundra','Ta 100 kr från den rikaste motståndaren (mer på svårare nivå).'],
+ pingvin:['🧊','Isvägg','Bygg en gratis mur i ett av dina länder – även utan hus.'],uggla:['📚','Visdom','Få en bonusfråga direkt – med dubbel bonus.'],
+ drake:['🔥','Eldsprut','Ditt nästa anfall är gratis och får +3.'],ninja:['🥷','Smyganfall','Ditt nästa anfall går rakt förbi murar.'],
+ spoke:['👻','Skrämma','Skräm en motståndare så att hen hamnar i Passkontrollen.'],enhorning:['🦄','Magi','Bygg ett gratis hus i ett land där du får bygga.'],
+ hund:['🦴','Apport','Hunden hämtar ett slumpat specialkort: FN-kort, sabotagekort eller diplomatpass.'],panda:['🕊️','Fredsduva','Fred med alla motståndare i 3 rundor.'],
+ kung:['👑','Kunglig skatt','Alla andra spelare betalar 30 kr till dig (mer på svårare nivå).'],alien:['🛸','Bortförande','Byt plats med valfri motståndares figur.']};
+const AB_CD=4;
+const abReady=p=>!!AB[p.ch]&&S.round>=(p.abR||2);
+const abLeft=p=>Math.max(0,(p.abR||2)-S.round);
+const abOk=p=>p.ch!=='pilot'||S.phase==='end';
+async function abilityRun(p,auto){const k=idx(p),a=AB[p.ch];if(!a)return false;const foes=alive().filter(q=>q!==p),pickFoe=async(title)=>{if(!foes.length)return null;
+    if(auto){return foes.reduce((x,y)=>worth(idx(x))>worth(idx(y))?x:y)}const c=await ask({ch:p,title,text:'Välj en motståndare:',btns:foes.map(q=>[String(idx(q)),`${q.name} (${Math.floor(q.money)} kr)`]).concat([['no','Avbryt',1]])});return c==='no'?null:S.players[+c]};
+  switch(p.ch){
+  case 'katt':p.freeRent=true;log(`😼 ${p.name} använder Nio liv – nästa avgift blir gratis!`);break;
+  case 'robot':{const v=Math.round(150*MM());p.money+=v;log(`💾 ${p.name} hackar banken och får ${v} kr!`);break}
+  case 'dino':{const ts=targets(k).sort((x,y)=>S.h[y]-S.h[x]);if(!ts.length){if(!auto)await ask({title:'🦶 Inga hus att stampa på',text:'Ingen motståndare har några hus än.',btns:[['ok','Okej']]});return false}
+    let i=ts[0];if(!auto){const c=await ask({ch:p,title:'🦶 Stampa!',text:'Välj ett land att stampa på:',btns:ts.slice(0,6).map(j=>[String(j),`${SQ[j].f} ${nm(j)} – ${S.players[S.own[j]].name}${S.wall&&S.wall[j]?' 🧱'+(+S.wall[j]):''}`]).concat([['no','Avbryt',1]])});if(c==='no')return false;i=+c}
+    if(S.wall&&S.wall[i]){S.wall[i]=+S.wall[i]-1;if(S.wall[i]<=0)delete S.wall[i];log(`🦶 ${p.name} stampar på muren i ${nm(i)}!`)}else{S.h[i]--;log(`🦶 ${p.name} stampar sönder ett hus i ${nm(i)}!`)}sfx('boom');break}
+  case 'pilot':{const valid=SQ.map((_,i)=>i).filter(i=>i!==p.pos&&!(S.wall&&S.wall[i])&&SQ[i].t!=='storm'&&SQ[i].t!=='space');let t;
+    if(auto){const free=valid.filter(i=>SQ[i].t==='p'&&S.own[i]<0&&p.money>=SQ[i].p+80);if(!free.length)return false;t=free[Math.floor(rnd01()*free.length)]}
+    else{t=isRemote(k)?await remote('pick',k,valid):await pickUI(valid);if(t<0)return false}
+    log(`🛩️ ${p.name} flyger privatjet till ${nm(t)}!`);sfx('start');p.pos=t;render();await land(p);if(S.phase!=='buy')S.phase='end';break}
+  case 'astro':if(S.phase==='end'&&!p.jail){S.phase='roll'}else p.extra=true;log(`🚀 ${p.name} får ett extra slag!`);break;
+  case 'pirat':{const r=foes.reduce((x,y)=>x.money>y.money?x:y,foes[0]);if(!r)return false;const v=Math.min(Math.round(100*MM()),Math.max(0,Math.floor(r.money)));r.money-=v;p.money+=v;log(`🏴‍☠️ ${p.name} plundrar ${r.name} på ${v} kr!`);break}
+  case 'pingvin':{const m=own(k).filter(i=>!(S.wall&&S.wall[i]));if(!m.length){if(!auto)await ask({title:'🧊 Inget land',text:'Du har inget land utan mur.',btns:[['ok','Okej']]});return false}
+    let i=m.sort((x,y)=>S.h[y]-S.h[x])[0];if(!auto){const c=await ask({ch:p,title:'🧊 Isvägg',text:'Vilket land ska få en gratis mur?',btns:m.slice(0,8).map(j=>[String(j),`${SQ[j].f} ${nm(j)}`]).concat([['no','Avbryt',1]])});if(c==='no')return false;i=+c}
+    (S.wall=S.wall||{})[i]=wallMax(i);log(`🧊 ${p.name} bygger en isvägg runt ${nm(i)}!`);break}
+  case 'uggla':log(`📚 ${p.name} använder Visdom!`);await quizFor(p,COUNTRIES[Math.floor(rnd01()*COUNTRIES.length)],Math.round(200*MM()));break;
+  case 'drake':p.dragon=true;log(`🔥 ${p.name} laddar Eldsprut – nästa anfall är gratis och får +3!`);break;
+  case 'ninja':p.ninja=true;log(`🥷 ${p.name} förbereder ett smyganfall som går förbi murar!`);break;
+  case 'spoke':{const q=await pickFoe('👻 Vem ska skrämmas?');if(!q)return false;q.pos=JAIL;q.jail=1;log(`👻 ${p.name} skrämmer ${q.name} som flyr till Passkontrollen!`);sfx('jail');break}
+  case 'enhorning':{const m=own(k).filter(i=>canBuild(i));if(!m.length){if(!auto)await ask({title:'🦄 Ingen plats',text:'Du behöver en hel färggrupp för att kunna bygga.',btns:[['ok','Okej']]});return false}
+    let i=m.sort((x,y)=>SQ[y].p-SQ[x].p)[0];if(!auto){const c=await ask({ch:p,title:'🦄 Magi',text:'Var ska det gratis huset byggas?',btns:m.map(j=>[String(j),`${SQ[j].f} ${nm(j)} (${S.h[j]} hus)`]).concat([['no','Avbryt',1]])});if(c==='no')return false;i=+c}
+    S.h[i]++;log(`🦄 ${p.name} trollar fram ${S.h[i]===5?SQ[i].lm.n:'ett hus'} i ${nm(i)}!`);break}
+  case 'hund':{const c=SHOP[Math.floor(rnd01()*SHOP.length)];p[c[0]]=(p[c[0]]||0)+1;log(`🦴 ${p.name}s hund apporterar ett ${c[1]}!`);break}
+  case 'panda':{for(const q of foes)if(!atPeace(k,idx(q)))(S.peace=S.peace||[]).push({a:k,b:idx(q),until:S.round+2});log(`🕊️ ${p.name} sluter fred med alla i 3 rundor!`);break}
+  case 'kung':{const v=Math.round(30*MM());for(const q of foes)pay(q,v,k);log(`👑 ${p.name} tar ut kunglig skatt: ${v} kr från alla!`);break}
+  case 'alien':{const q=await pickFoe('🛸 Byt plats med vem?');if(!q)return false;const t=q.pos;q.pos=p.pos;p.pos=t;log(`🛸 ${p.name} byter plats med ${q.name}!`);break}
+  default:return false}
+  p.abR=S.round+AB_CD;toast(`${a[0]} ${p.name}: ${a[1]}!`);sfx('win');render();return true}
+async function useAbility(p){const a=AB[p.ch];if(!a||!abReady(p))return;
+  if(!abOk(p)){await ask({ch:p,title:`${a[0]} ${a[1]}`,text:'Den här förmågan används efter att du har slagit tärningarna.',btns:[['ok','Okej']]});return}
+  const c=await ask({ch:p,title:`${a[0]} ${a[1]}`,text:`${a[2]}<br><small>Efter användning laddas förmågan om i ${AB_CD} rundor.</small>`,btns:[['use','Använd!'],['no','Inte nu',1]]});
+  if(c==='use')await abilityRun(p,false)}
+async function aiAbility(p){if(!abReady(p)||p.ch==='pilot'||rnd01()>.55)return;await abilityRun(p,true)}
 /* ---- militär ---- */
 const TP={A:1,B:1,C:2,D:2,E:3,F:3},BAR=150,WALL=100,ATK=100,MB=400;
 const own=k=>COUNTRIES.filter(i=>S.own[i]===k);
@@ -889,11 +954,11 @@ const strength=k=>own(k).reduce((a,i)=>a+(S.mort[i]?0:TP[SQ[i].g]+(S.bar&&S.bar[
 const atPeace=(a,b)=>(S.peace||[]).some(x=>((x.a===a&&x.b===b)||(x.a===b&&x.b===a))&&x.until>=S.round);
 const targets=k=>COUNTRIES.filter(i=>S.own[i]>=0&&S.own[i]!==k&&!S.players[S.own[i]].out&&S.h[i]>0);
 const canAttack=i=>humanReady()&&!S.atkDone&&S.phase!=='buy'&&S.own[i]>=0&&S.own[i]!==S.cur&&!S.players[S.own[i]].out&&S.h[i]>0&&curP().money>=ATK;
-function tankScene(A,i,was){const sq=SQ[i],dk='rgba(0,0,0,.28)',bld=was===5?sq.lm.e:'🏠',pilot=charSVG(A.ch,A.col,'').replace('<svg ','<svg x="72" y="24" width="26" height="29" ');
+function tankScene(A,i,was,wallHit){const sq=SQ[i],dk='rgba(0,0,0,.28)',bld=was===5?sq.lm.e:'🏠',pilot=charSVG(A.ch,A.col,'').replace('<svg ','<svg x="72" y="24" width="26" height="29" ');
   return `<svg class="scene" viewBox="0 0 320 150" aria-label="Stridsvagn skjuter mot ${nm(i)}"><defs><linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd0ff"/><stop offset="1" stop-color="#dff3ff"/></linearGradient></defs>
   <rect width="320" height="150" fill="url(#skyG)"/><circle cx="40" cy="28" r="14" fill="#ffe27a"/><path d="M0 112q80-14 160 0t160 0V150H0z" fill="#7cc36a"/><rect y="124" width="320" height="26" fill="#68b058"/>
   <g transform="translate(238 0)"><path d="M0 116V40" stroke="#6b4a2a" stroke-width="2.4"/><text x="2" y="52" font-size="18">${sq.f}</text></g>
-  <g class="house"><text x="262" y="122" font-size="52" text-anchor="middle">${bld}</text></g>
+  ${wallHit?`<text x="262" y="122" font-size="52" text-anchor="middle">${bld}</text><g class="house"><path d="M226 126v-30h72v30z" fill="#8f98a3"/>${[0,1,2,3,4,5].map(n=>`<rect x="${227+n*12}" y="89" width="8" height="8" fill="#9aa3ad" stroke="#6f7883"/>`).join('')}<path d="M226 106h72M226 116h72M238 96v10M262 96v10M286 96v10M250 106v10M274 106v10M238 116v10M262 116v10M286 116v10" stroke="#6f7883"/></g>`:`<g class="house"><text x="262" y="122" font-size="52" text-anchor="middle">${bld}</text></g>`}
   <g class="rubble" fill="#8a7a66"><rect x="240" y="114" width="12" height="8" rx="2"/><rect x="255" y="117" width="16" height="7" rx="2" fill="#9c8b75"/><rect x="273" y="113" width="10" height="9" rx="2"/><rect x="249" y="108" width="8" height="6" rx="2" fill="#a8977f"/></g>
   <g class="boom"><circle cx="262" cy="98" r="20" fill="#ff9f1c"/><circle cx="262" cy="98" r="14" fill="#ffd23f"/><circle cx="262" cy="98" r="7" fill="#fff6d5"/></g>
   <g class="smoke" fill="#9aa3ad"><circle cx="254" cy="96" r="9"/><circle cx="268" cy="92" r="11"/><circle cx="260" cy="86" r="8"/></g>
@@ -902,30 +967,37 @@ function tankScene(A,i,was){const sq=SQ[i],dk='rgba(0,0,0,.28)',bld=was===5?sq.l
    <rect x="66" y="50" width="44" height="22" rx="10" fill="${A.col}" stroke="${dk}" stroke-width="2"/><rect x="46" y="70" width="96" height="26" rx="9" fill="${A.col}" stroke="${dk}" stroke-width="2"/>
    <rect x="38" y="94" width="112" height="26" rx="13" fill="#3a3f4b"/><g class="tracks" fill="#6b7280" stroke="#2b2f3a" stroke-width="2">${[52,72,92,112,132].map(x=>`<circle cx="${x}" cy="107" r="8"/><path d="M${x-5} 107h10" stroke="#2b2f3a"/>`).join('')}</g>
    <circle class="shell" cx="152" cy="62" r="4" fill="#222"/></g></svg>`}
-async function battleShow(A,Dp,i,sa,sd,wall,ra,rd,win,was){const sq=SQ[i];
-  $('battleCard').innerHTML=`<h2>⚔️ Strid om ${sq.f} ${nm(i)}</h2><div class="bt"><div>${charSVG(A.ch,A.col,'')}<b>${A.name}</b><small>Styrka ${sa}</small><span id="bdA"></span></div><div class="vs">VS</div><div>${charSVG(Dp.ch,Dp.col,'')}<b>${Dp.name}</b><small>Styrka ${sd}${wall?' + 🛡️3':''}</small><span id="bdD"></span></div></div><div class="qres" id="bres"></div><button class="big" id="bOk" disabled>Fortsätt</button>`;
+async function battleShow(A,Dp,i,sa,sd,wall,ra,rd,win,was,res){const sq=SQ[i];res=res||{};
+  $('battleCard').innerHTML=`<h2>⚔️ Strid om ${sq.f} ${nm(i)}</h2><div class="bt"><div>${charSVG(A.ch,A.col,'')}<b>${A.name}</b><small>Styrka ${sa}</small><span id="bdA"></span></div><div class="vs">VS</div><div>${charSVG(Dp.ch,Dp.col,'')}<b>${Dp.name}</b><small>Styrka ${sd}${res.wl?` · 🧱 mur ${res.wl}`:''}</small><span id="bdD"></span></div></div><div class="qres" id="bres"></div><button class="big" id="bOk" disabled>Fortsätt</button>`;
   $('ovBattle').hidden=false;sfx('dice');
   for(let t=0;t<9;t++){$('bdA').innerHTML=dieHTML(r6());$('bdD').innerHTML=dieHTML(r6());await sleep(80)}
   $('bdA').innerHTML=dieHTML(ra);$('bdD').innerHTML=dieHTML(rd);sfx('settle');await sleep(400);
-  $('bres').innerHTML=`${ra}+${sa} = <b>${ra+sa}</b> mot ${rd}+${sd}${wall?'+3':''} = <b>${rd+sd+wall}</b><br>${win?`💥 ${A.name} vinner! ${was===5?sq.lm.e+' '+sq.lm.n+' skadas':'Ett hus förstörs'}.`:`🛡️ ${Dp.name} håller emot!`}`;
+  const wt=res.wall?(res.dmg>=res.wl?'🧱 Muren rasar helt – husen klarar sig!':'🧱 Muren spricker – husen klarar sig!'):(was===5?sq.lm.e+' '+sq.lm.n+' skadas!':res.houses===2?'Två hus förstörs!':'Ett hus förstörs!');
+  $('bres').innerHTML=`${res.crit?'<span style="font:600 24px Fredoka,sans-serif">💥 FULLTRÄFF! En 6:a!</span><br>':''}${ra}+${sa} = <b>${ra+sa}</b> mot ${rd}+${sd} = <b>${rd+sd}</b>${res.dragon?'<br>🔥 Eldsprut gav +3':''}${res.ninja?'<br>🥷 Smyganfallet gick förbi muren':''}<br>${win?`${A.name} vinner! ${wt}`:`🛡️ ${Dp.name} håller emot!`}`;
   $('bres').style.color=win?'var(--p)':'var(--ok)';
-  if(win){$('bres').insertAdjacentHTML('beforebegin',tankScene(A,i,was));sfx('rumble');setTimeout(()=>sfx('shot'),1450);setTimeout(()=>sfx('boom'),1800);await sleep(2900)}else sfx('right');
+  if(win){$('bres').insertAdjacentHTML('beforebegin',tankScene(A,i,was,res.wall));sfx('rumble');setTimeout(()=>sfx('shot'),1450);setTimeout(()=>sfx('boom'),1800);await sleep(2900)}else sfx('right');
   $('bOk').disabled=false;await new Promise(res=>{$('bOk').onclick=res});$('ovBattle').hidden=true}
-async function battle(a,i){const A=S.players[a],d=S.own[i],Dp=S.players[d],sq=SQ[i];A.money-=ATK;S.atkDone=true;
+async function battle(a,i){const A=S.players[a],d=S.own[i],Dp=S.players[d],sq=SQ[i],paid=!A.dragon;if(paid)A.money-=ATK;S.atkDone=true;
   if(atPeace(a,d)){const fine=Math.min(200,Math.max(0,Math.floor(A.money)));A.money-=fine;Dp.money+=fine;S.peace=S.peace.filter(x=>!((x.a===a&&x.b===d)||(x.a===d&&x.b===a)));log(`💔 ${A.name} bryter fredsavtalet och bötar ${fine} kr till ${obj(d)}!`);toast(`💔 ${A.name} bröt fredsavtalet!`)}
   log(`⚔️ ${A.name} anfaller ${nm(i)} (${Dp.name})!`);render();
   if(Dp.un>0){let use=true;if(!Dp.ai)use=(await ask({to:d,ch:Dp,title:'🇺🇳 Använd FN-kort?',text:`${solo()?'':`${hand(Dp.name)}`}${A.name} anfaller ${solo()?'ditt':Dp.name+'s'} ${sq.f} ${nm(i)}! Vill ${solo()?'du':Dp.name} stoppa anfallet med FN-kortet?`,btns:[['yes','Ja, stoppa anfallet!'],['no','Nej, försvara med militären',1]]}))==='yes';
-    if(use){Dp.un--;S.pot+=ATK;log(`🇺🇳 ${Dp.name} använder ett FN-kort – anfallet mot ${nm(i)} stoppas!`);toast(`🇺🇳 FN stoppar anfallet mot ${sq.f} ${nm(i)}!`);sfx('right');if(!Dp.ai)medal('defender');render();return}}
-  const sa=strength(a),sd=strength(d),wall=S.wall&&S.wall[i]?3:0,ra=r6(),rd=r6(),win=ra+sa>rd+sd+wall,was=S.h[i];
-  if(!A.ai||!Dp.ai){const tk=!A.ai?a:d,args=[{ch:A.ch,col:A.col,name:A.name},{ch:Dp.ch,col:Dp.col,name:Dp.name},i,sa,sd,wall,ra,rd,win,was];if(isRemote(tk))await remote('battle',tk,args);else await battleShow(...args)}
-  if(win){S.h[i]--;S.pot+=ATK;A.kills=(A.kills||0)+1;log(`💥 ${A.name} vinner striden (${ra+sa} mot ${rd+sd+wall}) och ${was===5?'skadar '+sq.lm.n:'förstör ett hus'} i ${nm(i)}!`);if(A.ai&&Dp.ai)toast(`💥 ${A.name} förstörde ett hus i ${sq.f} ${nm(i)}`);if(!A.ai)medal('general')}
-  else{Dp.money+=ATK/2;S.pot+=ATK/2;log(`🛡️ ${Dp.name} försvarar ${nm(i)} (${rd+sd+wall} mot ${ra+sa})! ${A.name} förlorar ${ATK} kr.`);if(A.ai&&Dp.ai)toast(`🛡️ ${Dp.name} slog tillbaka anfallet mot ${nm(i)}`);if(!Dp.ai)medal('defender')}
+    if(use){Dp.un--;if(paid)S.pot+=ATK;A.dragon=false;A.ninja=false;log(`🇺🇳 ${Dp.name} använder ett FN-kort – anfallet mot ${nm(i)} stoppas!`);toast(`🇺🇳 FN stoppar anfallet mot ${sq.f} ${nm(i)}!`);sfx('right');if(!Dp.ai)medal('defender');render();return}}
+  const sa=strength(a)+atkB(a)+(A.dragon?3:0),sd=strength(d)+defB(i),ra=r6(),rd=r6(),crit=ra===6,win=crit||ra+sa>rd+sd,was=S.h[i],wl=(S.wall&&+S.wall[i])||0,useWall=wl>0&&!A.ninja;
+  const res={crit,wall:useWall,wl,dmg:0,houses:0,dragon:!!A.dragon,ninja:!!A.ninja&&wl>0};A.dragon=false;A.ninja=false;
+  if(win){if(useWall)res.dmg=crit?wl:1;else res.houses=Math.min(S.h[i],crit?2:1)}
+  if(!A.ai||!Dp.ai){const tk=!A.ai?a:d,args=[{ch:A.ch,col:A.col,name:A.name},{ch:Dp.ch,col:Dp.col,name:Dp.name},i,sa,sd,0,ra,rd,win,was,res];if(isRemote(tk))await remote('battle',tk,args);else await battleShow(...args)}
+  const tot=`${ra+sa} mot ${rd+sd}`,ft=crit?'💥 FULLTRÄFF! ':'';
+  if(win){if(paid)S.pot+=ATK;A.kills=(A.kills||0)+1;if(!A.ai)medal('general');
+    if(useWall){S.wall[i]=wl-res.dmg;if(S.wall[i]<=0)delete S.wall[i];const t=S.wall[i]?`spräcker muren i ${nm(i)} (${S.wall[i]} lager kvar)`:`krossar muren i ${nm(i)}`;
+      log(`${ft}🧱 ${A.name} vinner striden (${tot}) och ${t} – husen klarar sig!`);if(A.ai&&Dp.ai)toast(`🧱 ${A.name} ${t}`)}
+    else{S.h[i]-=res.houses;const t=was===5?`skadar ${sq.lm.n}`:res.houses===2?'förstör två hus':'förstör ett hus';log(`${ft||'💥 '}${A.name} vinner striden (${tot}) och ${t} i ${nm(i)}!`);if(A.ai&&Dp.ai)toast(`💥 ${A.name} ${t} i ${sq.f} ${nm(i)}`)}}
+  else{if(paid){Dp.money+=ATK/2;S.pot+=ATK/2}log(`🛡️ ${Dp.name} försvarar ${nm(i)} (${rd+sd} mot ${ra+sa})!${paid?` ${A.name} förlorar ${ATK} kr.`:''}`);if(A.ai&&Dp.ai)toast(`🛡️ ${Dp.name} slog tillbaka anfallet mot ${nm(i)}`);if(!Dp.ai)medal('defender')}
   render()}
 async function attackMenu(p){const k=idx(p);
   if(p.money<ATK){await ask({title:'⚔️ För lite pengar',text:`Ett anfall kostar ${ATK} kr.`,btns:[['ok','Okej']]});return}
   const ts=targets(k).sort((a,b)=>S.h[b]-S.h[a]||SQ[b].p-SQ[a].p).slice(0,6);
   if(!ts.length){await ask({title:'⚔️ Inga mål än',text:'Ingen annan spelare har byggt några hus att anfalla.',btns:[['ok','Okej']]});return}
-  const c=await ask({ch:p,title:'⚔️ Anfall!',text:`Din styrka: <b>${strength(k)}</b>. Ett anfall kostar ${ATK} kr. Välj ett mål:`,btns:ts.map(i=>{const d=S.own[i];return[String(i),`${SQ[i].f} ${nm(i)} ${S.h[i]===5?SQ[i].lm.e:'🏠'+S.h[i]} – ${S.players[d].name} ⚔️${strength(d)}${S.wall&&S.wall[i]?'+🛡️':''}${atPeace(k,d)?' 🤝 fred!':''}`]}).concat([['no','Avbryt',1]])});
+  const c=await ask({ch:p,title:'⚔️ Anfall!',text:`Din styrka i anfall: <b>${strength(k)+atkB(k)}</b>${p.dragon?' (+3 eldsprut, gratis)':''}${p.ninja?' 🥷 går förbi murar':''}. Ett anfall kostar ${p.dragon?0:ATK} kr. En 6:a är alltid fullträff! Välj ett mål:`,btns:ts.map(i=>{const d=S.own[i];return[String(i),`${SQ[i].f} ${nm(i)} ${S.h[i]===5?SQ[i].lm.e:'🏠'+S.h[i]} – ${S.players[d].name} ⚔️${strength(d)+defB(i)}${S.wall&&S.wall[i]?' 🧱'+(+S.wall[i]):''}${atPeace(k,d)?' 🤝 fred!':''}`]}).concat([['no','Avbryt',1]])});
   if(c!=='no')await battle(k,+c)}
 const aiPeace=(j,k)=>strength(j)<=strength(k)?rnd01()<.85:rnd01()<(S.diff==='hard'?.15:S.diff==='easy'?.6:.35);
 function makePeace(a,b){(S.peace=S.peace||[]).push({a,b,until:S.round+2});log(`🤝 ${S.players[a].name} och ${S.players[b].name} sluter fred i 3 rundor.`);toast(`🤝 Fred mellan ${S.players[a].name} och ${S.players[b].name}!`);sfx('right');if(!S.players[a].ai||!S.players[b].ai)medal('peace')}
@@ -938,7 +1010,7 @@ async function peaceMenu(p){const k=idx(p);const ps=S.players.map((q,j)=>j).filt
   if(ok)makePeace(k,j);else log(`${q.name} tackar nej till fred.`)}
 async function aiMilitary(p){const k=idx(p),d=D();S.bar=S.bar||{};S.wall=S.wall||{};
   if(p.money>d.build+400&&rnd01()<.5*P(p).war){const m=own(k).filter(i=>!S.mort[i]&&!S.bar[i]&&S.h[i]>=2).sort((a,b)=>TP[SQ[b].g]-TP[SQ[a].g]);if(m.length){S.bar[m[0]]=true;p.money-=BAR;log(`🪖 ${p.name} bygger en kasern i ${nm(m[0])}.`)}}
-  if(p.money>d.build+300&&rnd01()<.4){const m=own(k).filter(i=>S.h[i]>=4&&!S.wall[i]).sort((a,b)=>S.h[b]-S.h[a]);if(m.length){S.wall[m[0]]=true;p.money-=WALL;log(`🛡️ ${p.name} bygger en skyddsmur i ${nm(m[0])}.`)}}
+  if(p.money>d.build+300&&rnd01()<.4){const m=own(k).filter(i=>S.h[i]>=4&&!S.wall[i]).sort((a,b)=>S.h[b]-S.h[a]);if(m.length){S.wall[m[0]]=wallMax(m[0]);p.money-=WALL;log(`🛡️ ${p.name} bygger en skyddsmur i ${nm(m[0])}.`)}}
   const sa=strength(k);
   const hs=S.players.map((q,j)=>j).filter(j=>!S.players[j].ai&&!S.players[j].out&&!atPeace(k,j));
   if(hs.length&&rnd01()<.15){const j=hs.reduce((a,b)=>strength(a)>strength(b)?a:b);if(strength(j)>sa+3){const q=S.players[j];
@@ -946,7 +1018,7 @@ async function aiMilitary(p){const k=idx(p),d=D();S.bar=S.bar||{};S.wall=S.wall|
     if(ans==='yes')makePeace(k,j);else log(`${q.name} tackar nej till fred med ${p.name}.`)}}
   if(S.atkDone||p.money<ATK+200||rnd01()>d.war*P(p).war)return;
   const lead=S.players.map((q,j)=>j).filter(j=>j!==k&&!S.players[j].out).sort((a,b)=>worth(b)-worth(a))[0];
-  const ts=targets(k).filter(i=>!atPeace(k,S.own[i])).map(i=>({i,adv:sa-strength(S.own[i])-(S.wall&&S.wall[i]?3:0),v:S.h[i]*10+SQ[i].p/10+(S.own[i]===lead?15:0)})).filter(t=>t.adv>=(S.diff==='hard'?(S.h[t.i]>=3?-4:-2):S.diff==='easy'?2:(S.h[t.i]>=3?-1:0))).sort((a,b)=>b.v-a.v);
+  const ts=targets(k).filter(i=>!atPeace(k,S.own[i])).map(i=>({i,adv:sa+atkB(k)-strength(S.own[i])-defB(i)-((S.wall&&+S.wall[i])||0),v:S.h[i]*10+SQ[i].p/10+(S.own[i]===lead?15:0)})).filter(t=>t.adv>=(S.diff==='hard'?(S.h[t.i]>=3?-4:-2):S.diff==='easy'?2:(S.h[t.i]>=3?-1:0))).sort((a,b)=>b.v-a.v);
   if(ts.length)await battle(k,ts[Math.floor(rnd01()*Math.min(3,ts.length))].i)}
 /* ---- hemliga uppdrag ---- */
 const MISSIONS=[['africa','Afrikaexperten','Äg 3 länder i Afrika',k=>own(k).filter(i=>SQ[i].c==='AF').length>=3],['europe','Europaresenären','Äg 4 länder i Europa',k=>own(k).filter(i=>SQ[i].c==='EU').length>=4],
@@ -964,6 +1036,7 @@ function act(a){if(ONLINE&&!HOST){if(humanReady())send({t:'act',a});return}if(!h
   else if(a==='buy'&&S.phase==='buy'){buy(p,S.pending);S.phase='';afterLand();after()}
   else if(a==='pass'&&S.phase==='buy'){sfx('tap');const i=S.pending;log(`${p.name} avstår från ${nm(i)}.`);S.phase='';busy=true;render();(async()=>{await auction(i);busy=false;afterLand();after()})()}
   else if(a==='war'&&!S.atkDone&&S.phase!=='buy'){busy=true;render();(async()=>{await attackMenu(p);busy=false;after()})()}
+  else if(a==='ab'&&S.phase!=='buy'&&abReady(p)){busy=true;render();(async()=>{await useAbility(p);busy=false;afterAb();after()})()}
   else if(a==='peace'&&!S.peaceDone&&S.phase!=='buy'){busy=true;render();(async()=>{await peaceMenu(p);busy=false;after()})()}
   else if(a==='atk'&&p.atk>0&&S.phase!=='buy'){busy=true;render();(async()=>{await sabotage(p);busy=false;after()})()}
   else if(a==='end'&&S.phase==='end'){sfx('tap');endTurn()}
@@ -987,10 +1060,10 @@ function cellHTML(sq,i){const [r,c]=rc(i),o=S.own[i],corner=i%8===0,lv=S.h[i];
   let inner;
   if(sq.t==='p'){const hs='';inner=`<div class="strip" style="background:${GC[sq.g]}">${hs}</div>${nm(i).length>9?`<div class="flag sm">${sq.f}</div><div class="nm two">${sq.n}</div>`:`<div class="flag">${sq.f}</div><div class="nm" style="font-size:${nmFit(nm(i),21)}cqw">${nm(i)}</div>`}<div class="pr">${sq.p} kr</div>`}
   else inner=`${corner?'':'<div class="strip" style="background:#d7e6f0"></div>'}<div class="flag">${sq.f}</div>${(()=>{const dn=sq.t==='fly'?'Flyg':sq.t==='start'?'Flygplats':sq.n;return `<div class="nm" style="font-size:${nmFit(dn,corner?19:21)}cqw">${dn}</div>`})()}${sq.s?`<div class="pr">${sq.s}</div>`:''}`;
-  const walled=sq.t==='p'&&S.wall&&S.wall[i];
+  const walled=sq.t==='p'&&S.wall&&S.wall[i];const cracked=walled&&+S.wall[i]<wallMax(i);
   const lit=S.phase==='buy'&&S.pending===i;if(S.strike&&S.strike[i]>=S.round)inner+='<span class="stk">🚫</span>';else if(S.ev&&S.ev.id==='boom'&&S.ev.i===i)inner+='<span class="stk">🔥</span>';
   const occ=S.players.some(q=>!q.out&&q.pos===i);const pk=LP?(LP.includes(i)?' pick':' nopick'):'';
-  return `<button class="cell${corner?' corner':''}${S.mort[i]?' mort':''}${lit?' lit':''}${occ?' occ':''}${walled?' walled':''}${pk}" style="grid-area:${r}/${c}" data-sq="${i}" aria-label="${nm(i)}">${inner}${o>=0?`<span class="ownb" style="background:${S.players[o].col}"></span>`:''}</button>`}
+  return `<button class="cell${corner?' corner':''}${S.mort[i]?' mort':''}${lit?' lit':''}${occ?' occ':''}${walled?' walled':''}${cracked?' cracked':''}${pk}" style="grid-area:${r}/${c}" data-sq="${i}" aria-label="${nm(i)}">${inner}${o>=0?`<span class="ownb" style="background:${S.players[o].col}"></span>`:''}</button>`}
 function midHTML(){const p=curP();let acts='',tools='';
   if(LP)return `<div class="round">🚀 Rymdbasen</div><div class="who">${charSVG(p.ch,p.col)}<div class="bubble">Tryck på rutan du vill teleportera till. Rutor med mur 🛡️ är spärrade.</div></div><div class="acts"><button class="act alt" data-pick="-1">Avbryt</button></div>`;
   if(!S.over){if(p.ai||isRemote(S.cur)||(ONLINE&&!HOST&&S.players[S.cur].dev!==MYDEV))acts=`<div class="round">${WAIT||p.name+' spelar…'}</div>`;
@@ -999,7 +1072,7 @@ function midHTML(){const p=curP();let acts='',tools='';
     else if(S.phase==='roll'&&p.jail)acts=`<button class="act" data-act="roll"${dis}>Slå dubbel</button><button class="act alt" data-act="bail"${dis||p.money<50?' disabled':''}>Betala 50</button>${p.free?`<button class="act alt" data-act="free"${dis}>Diplomatpass</button>`:''}`;
     else if(S.phase==='roll')acts=`<button class="act${busy?'':' pulse'}" data-act="roll"${dis}>${S.doubles||p.extra===false&&0?'Slå igen!':'Slå tärningarna'}</button>`;
     else if(S.phase==='end')acts=`<button class="act" data-act="end"${dis}>Avsluta tur</button>`;
-    if(S.phase!=='buy'){if(p.atk>0)tools+=`<button class="tool" data-act="atk"${dis} aria-label="Sabotagekort">⚡<small>${p.atk}</small></button>`;if(!S.atkDone)tools+=`<button class="tool" data-act="war"${dis} aria-label="Anfall">⚔️</button>`;if(!S.peaceDone)tools+=`<button class="tool" data-act="peace"${dis} aria-label="Fredsavtal">🤝</button>`}}}
+    if(S.phase!=='buy'){if(p.atk>0)tools+=`<button class="tool" data-act="atk"${dis} aria-label="Sabotagekort">⚡<small>${p.atk}</small></button>`;if(!S.atkDone)tools+=`<button class="tool" data-act="war"${dis} aria-label="Anfall">⚔️</button>`;if(!S.peaceDone)tools+=`<button class="tool" data-act="peace"${dis} aria-label="Fredsavtal">🤝</button>`;if(AB[p.ch])tools+=`<button class="tool" data-act="ab"${dis||!abReady(p)?' disabled':''} aria-label="Förmåga: ${AB[p.ch][1]}">${AB[p.ch][0]}${abReady(p)?'':`<small>${abLeft(p)}</small>`}</button>`}}}
   return `<div class="round">Runda ${S.maxR?Math.min(S.round,S.maxR):S.round}${S.maxR?` av ${S.maxR}`:''} · ${DNAME[S.diff]||'Medel'} · 🏖️ ${S.pot} kr</div>${solo()?'':`<div class="turn" style="font:400 18px 'Lilita One',sans-serif;color:${p.col};text-shadow:0 1px 0 #fff">${p.name}s tur</div>`}
   <div class="who">${charSVG(p.ch,p.col)}<div class="bubble${S.note?' card':''}">${S.note?'💌 '+S.note:(WAIT||S.log[0]||'')}</div></div>
   <div class="drow"><div class="dice">${S.dice.map(dieHTML).join('')}</div>${tools}</div><div class="acts">${acts}</div>`}
@@ -1053,7 +1126,7 @@ function render(){if(!S)return;ensureBoard();const bd=$('board');
   for(let i=0;i<N;i++){const h=cellHTML(SQ[i],i),old=bd.querySelector(`.cell[data-sq="${i}"]`);if(old&&cellCache[i]===h)continue;if(old)old.outerHTML=h;else bd.insertAdjacentHTML('afterbegin',h);cellCache[i]=h}$('mc').innerHTML=midHTML();$('evbar').innerHTML=S.ev&&!S.over?`🌍 <b>Världshändelse:</b> ${S.ev.x}`:'';placeBuildings();placeTokens();publish();
   $('players').innerHTML=S.players.map((q,k)=>{const n=S.own.filter(o=>o===k).length;
     return `<div class="pc${k===S.cur?' cur':''}${q.out?' out':''}" style="--c:${q.col}" data-pc="${k}">${charSVG(q.ch,q.col)}<span class="money">${q.out?'Konkurs':Math.floor(q.money)+' kr'}</span>
-    <small>${q.name}${q.ai&&P(q).n?' ('+P(q).n+')':''} · ${n} ${n===1?'land':'länder'} · ⚔️${strength(k)}${q.un?' · 🇺🇳'+q.un:''}${q.jail?' · 🛂':''}${q.free?' · 🛂pass':''}${q.atk?' · ⚡'+q.atk:''}</small></div>`}).join('');
+    <small>${q.name}${q.ai&&P(q).n?' ('+P(q).n+')':''}${AB[q.ch]?` · ${AB[q.ch][0]}${abReady(q)?'':'⏳'+abLeft(q)}`:''} · ${n} ${n===1?'land':'länder'} · ⚔️${strength(k)}${q.un?' · 🇺🇳'+q.un:''}${q.jail?' · 🛂':''}${q.free?' · 🛂pass':''}${q.atk?' · ⚡'+q.atk:''}</small></div>`}).join('');
   S.players.forEach((q,k)=>{const d=Math.floor(q.money)-Math.floor(lastMoney[k]??q.money);if(d&&!q.out)floatAt(document.querySelector(`[data-pc="${k}"]`),(d>0?'+':'')+d+' kr',d>0?'#5ee6a0':'#ff8a8a')});
   lastMoney=S.players.map(q=>q.money);
   const vw=viewer(),mine=S.own.map((o,i)=>o===vw?i:-1).filter(i=>i>=0);
@@ -1126,7 +1199,7 @@ function openSheet(i){if(i!==sheetI)offerAmt=0;sheetI=i;const sq=SQ[i];if(sq.t!=
     btns+=S.mort[i]?`<button class="big alt" data-s="unmort"${p.money>=Math.ceil(sq.p*.55)?'':' disabled'}>Lös in (${Math.ceil(sq.p*.55)})</button>`:`<button class="big alt" data-s="mort"${canMort(i)?'':' disabled'}>Pantsätt (+${sq.p/2})</button>`}
   const owner=o<0?`Till salu för ${sq.p} kr`:`Ägs av ${you?'dig':S.players[o].name}${S.mort[i]?' · pantsatt':''}`;
   const hint=o>=0&&!S.players[o].ai&&!mineNow&&!S.over?'<p style="margin:10px 0 0;font-size:14px">Ägaren kan bygga och pantsätta under sin egen tur.</p>':sq.t==='p'&&mineNow&&!fullGroup(sq.g,o)?'<p style="margin:10px 0 0;font-size:14px">Äg alla tre länder i samma färg för att kunna bygga.</p>':'';
-  $('sheet').innerHTML=`<div class="sh-head" style="background:${head}"><span>${sq.f}</span>${nm(i)}</div>${sq.g?`<div class="tier" style="background:${head}">${TIER[sq.g]}</div>`:''}<p>${owner}</p>${sq.t==='p'?`<p style="font-size:14px;margin:-6px 0 10px">⚔️ Militär: ${TP[sq.g]}${S.bar&&S.bar[i]?' + 3 🪖 kasern':''}${S.wall&&S.wall[i]?' · 🛡️ mur (+3 i försvar)':''}</p>`:''}<table class="rt">${rows}</table>${hint}${offerBlock(i)}
+  $('sheet').innerHTML=`<div class="sh-head" style="background:${head}"><span>${sq.f}</span>${nm(i)}</div>${sq.g?`<div class="tier" style="background:${head}">${TIER[sq.g]}</div>`:''}<p>${owner}</p>${sq.t==='p'?`<p style="font-size:14px;margin:-6px 0 10px;line-height:1.5">⚔️ Militär: ${TP[sq.g]}${S.bar&&S.bar[i]?' + 3 🪖 kasern':''}<br>🌍 ${trait(i)[2]}: anfall +${trait(i)[0]}, försvar +${trait(i)[1]}<br>🧱 Mur: ${S.wall&&S.wall[i]?`${+S.wall[i]} av ${wallMax(i)} lager`:`ingen (ger ${wallMax(i)} lager)`}</p>`:''}<table class="rt">${rows}</table>${hint}${offerBlock(i)}
   ${btns?`<div class="sh-acts">${btns}</div>`:''}<button class="big alt" data-s="close">Stäng</button>`;$('ovSheet').hidden=false}
 function showInfo(sq){const t={casino:'Satsa 50–200 kr och slå en tärning: 4–6 dubblar insatsen, 1–3 förlorar den.',treasure:'Välj en av tre skattkistor: en stor skatt, en liten skatt – eller en arg krabba som tar 50 kr. Skatterna är större på svårare nivå.',bazaar:'Köp specialkort: FN-kort 120 kr, sabotagekort 100 kr eller diplomatpass 80 kr.',space:'Betala 100 kr och teleportera dig till valfri ruta på brädet. Rutor med mur går inte att teleportera till.',start:'Passerar eller landar du här får du 200 kr.',jail:'Hit skickas den som tappat passet. Bara på besök? Då händer inget.',free:`Landa här och ta hela Semesterkassan (just nu ${S.pot} kr).`,storm:'Landar du här tappar du passet och skickas till Passkontrollen.',card:'Dra ett vykort – det kan vara tur, otur eller en bonusfråga.',tax:'Betala 100 kr till Semesterkassan.'}[sq.t];
   $('sheet').innerHTML=`<div class="sh-head" style="background:var(--sky)"><span>${sq.f}</span>${sq.n.replace(/­/g,'')}</div><p>${t}</p><button class="big alt" data-s="close">Stäng</button>`;$('ovSheet').hidden=false}
@@ -1142,7 +1215,7 @@ function sheetAct(a,i){const sq=SQ[i],p=curP();
   if(a==='build'&&canBuild(i)&&p.money>=hcost(i)){p.money-=hcost(i);S.h[i]++;if(S.h[i]===5){sfx('win');log(`${sq.lm.e} ${who} bygger ${sq.lm.n} i ${nm(i)}!`);toast(`${sq.lm.e} <b>${sq.lm.n}</b> står klart!`);checkOwn(S.cur);S.newLm=i;setTimeout(()=>{if(S.newLm===i)S.newLm=-1},800);confetti(innerWidth/2,innerHeight/3,50);medal('landmark')}else{sfx('buy');log(`${who} bygger ett hus i ${nm(i)}.`)}}
   else if(a==='sell'&&canSell(i)){S.h[i]--;p.money+=HC[sq.g]/2;sfx('pay');log(`${who} säljer ett hus i ${nm(i)}.`)}
   else if(a==='bar'&&sq.t==='p'&&!(S.bar&&S.bar[i])&&S.h[i]>=2&&p.money>=BAR){(S.bar=S.bar||{})[i]=true;p.money-=BAR;sfx('buy');log(`🪖 ${who} bygger en kasern i ${nm(i)}.`)}
-  else if(a==='wall'&&sq.t==='p'&&!(S.wall&&S.wall[i])&&S.h[i]>=4&&p.money>=WALL){(S.wall=S.wall||{})[i]=true;p.money-=WALL;sfx('buy');log(`🛡️ ${who} bygger en skyddsmur i ${nm(i)}.`)}
+  else if(a==='wall'&&sq.t==='p'&&!(S.wall&&S.wall[i])&&S.h[i]>=4&&p.money>=WALL){(S.wall=S.wall||{})[i]=wallMax(i);p.money-=WALL;sfx('buy');log(`🛡️ ${who} bygger en skyddsmur i ${nm(i)}.`)}
   else if(a==='mort'&&canMort(i)){S.mort[i]=true;p.money+=sq.p/2;sfx('pay');log(`${who} pantsätter ${nm(i)} och får ${sq.p/2} kr.`)}
   else if(a==='unmort'&&S.mort[i]&&p.money>=Math.ceil(sq.p*.55)){p.money-=Math.ceil(sq.p*.55);S.mort[i]=false;sfx('buy');log(`${who} löser in ${nm(i)}.`)}
   after();if(!remoteCtx)openSheet(i)}
@@ -1172,7 +1245,7 @@ function saveHum(){store.set('jr_hum',optHum);store.set('jr_nh',optNH)}
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 function renderHumans(){const one=optNH===1;
   $('humans').innerHTML=optHum.slice(0,optNH).map((h,k)=>`<div class="hum" style="--c:${PC[k]}">${one?`<input data-h="${k}" maxlength="14" aria-label="Ditt namn till topplistan" placeholder="Ditt namn (till topplistan)" value="${esc(h.name)}">`:`<input data-h="${k}" maxlength="14" aria-label="Namn för spelare ${k+1}" value="${esc(h.name)}">`}
-   <div class="chars">${CH.map(c=>{const ok=unlocked(c);return `<button data-h="${k}" data-c="${c.id}" aria-label="${c.n}${ok?'':' (låst)'}" aria-pressed="${h.ch===c.id}"${ok?'':' disabled'}>${charSVG(c.id,ok?PC[k]:'#9aa7b5','')}${ok?'':`<span class="lk">🔒${c.need}</span>`}</button>`}).join('')}</div></div>`).join('');
+   ${AB[h.ch]?`<p class="abl">${AB[h.ch][0]} <b>${AB[h.ch][1]}:</b> ${AB[h.ch][2]}</p>`:''}<div class="chars">${CH.map(c=>{const ok=unlocked(c);return `<button data-h="${k}" data-c="${c.id}" aria-label="${c.n}${ok?'':' (låst)'}" aria-pressed="${h.ch===c.id}"${ok?'':' disabled'}>${charSVG(c.id,ok?PC[k]:'#9aa7b5','')}${ok?'':`<span class="lk">🔒${c.need}</span>`}</button>`}).join('')}</div></div>`).join('');
   if(optNH+optAI>4)optAI=4-optNH;if(optNH+optAI<2)optAI=2-optNH;setAI(optAI);store.set('jr_ai',optAI);
   $('segAI').querySelectorAll('button').forEach(b=>{const v=+b.dataset.v;b.disabled=optNH+v>4||optNH+v<2});
   }
