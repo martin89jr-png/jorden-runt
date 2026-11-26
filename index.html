@@ -333,6 +333,23 @@ body{background:radial-gradient(120% 70% at 50% -10%,#3f6fd1 0%,#24407e 45%,#162
 .inp{width:100%;min-height:48px;border-radius:12px;border:2px solid #cfe0ec;padding:0 12px;font:800 18px Nunito,sans-serif;color:var(--ink);text-align:center}
 .inp.code-in{letter-spacing:6px;text-transform:uppercase;font-size:24px}
 .onote{font-size:13px;opacity:.75;margin:8px 0 0}
+.badge{display:inline-grid;place-items:center;min-width:18px;height:18px;border-radius:9px;background:var(--p);color:#fff;font-size:11px;font-weight:900;margin-left:2px;padding:0 4px}
+.badge[hidden]{display:none}
+.toplist{list-style:none;padding:0;margin:8px 0;text-align:left;max-height:52vh;overflow:auto}
+.toplist li{display:grid;grid-template-columns:28px 34px minmax(0,1fr) auto;align-items:center;gap:6px;padding:6px 2px;border-bottom:1px solid #e3eef6}
+.toplist li b{font:600 18px Fredoka,sans-serif;text-align:center}.toplist li svg{width:32px}
+.toplist .tn{font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.toplist .tn small{display:block;font-weight:700;opacity:.6;font-size:12px}
+.toplist .ts{font:600 17px Fredoka,sans-serif;white-space:nowrap}
+.toplist li.me{background:#fff3f1;border-radius:10px}
+.chatcard{display:flex;flex-direction:column;max-height:86vh;padding-bottom:14px}
+.msgs{flex:1;min-height:200px;max-height:48vh;overflow:auto;text-align:left;display:flex;flex-direction:column;gap:6px;padding:4px 2px 8px}
+.msg{display:flex;gap:6px;align-items:flex-end;max-width:88%}.msg svg{width:28px;flex:none}
+.msg .bub{background:#f1f5fb;border-radius:14px 14px 14px 4px;padding:6px 10px;font-weight:700;overflow-wrap:anywhere}
+.msg .bub i{display:block;font-style:normal;font-size:12px;font-weight:900;opacity:.75}
+.msg.mine{align-self:flex-end;flex-direction:row-reverse}.msg.mine .bub{background:#ffe3df;border-radius:14px 14px 4px 14px}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.quick button{min-height:40px;border:1.5px solid #e3e9f2;background:#fff;border-radius:12px;font-weight:800;padding:0 10px}
+.chatin{display:flex;gap:6px}.chatin input{flex:1;min-height:46px;border-radius:12px;border:2px solid #cfe0ec;padding:0 12px;font:700 16px Nunito,sans-serif}
+.chatin button{min-height:46px;border:0;border-radius:12px;background:var(--p);color:#fff;font:600 17px Fredoka,sans-serif;padding:0 14px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <div class="cloud" style="top:8%;animation-duration:70s;animation-delay:-20s"></div>
@@ -344,7 +361,7 @@ body{background:radial-gradient(120% 70% at 50% -10%,#3f6fd1 0%,#24407e 45%,#162
     <div class="top"><h1>Jorden Runt</h1>
       <button class="btn" id="sfxBtn" aria-label="Ljudeffekter">🔊</button>
       <button class="btn" id="musBtn" aria-label="Musik">🎵</button>
-      <button class="btn" id="rulesBtn">Regler</button><button class="btn" id="menuBtn">Meny</button></div>
+      <button class="btn" id="chatBtn" hidden aria-label="Chatt">💬<span id="chatBadge" class="badge" hidden></span></button><button class="btn" id="rulesBtn">Regler</button><button class="btn" id="menuBtn">Meny</button></div>
     <div class="evbar" id="evbar"></div>
     <div class="stage" id="stage"><div class="board" id="board"></div></div>
     <div class="viewbar"><button class="btn" id="rotL" aria-label="Vrid brädet åt vänster">↺</button><button class="btn" id="v3d" aria-label="3D-vy">3D</button><button class="btn" id="rotR" aria-label="Vrid brädet åt höger">↻</button><span>Dra åt sidan på brädet för att vrida det</span></div>
@@ -375,6 +392,7 @@ body{background:radial-gradient(120% 70% at 50% -10%,#3f6fd1 0%,#24407e 45%,#162
   <button class="big" id="newBtn">Starta resan!</button>
   <button class="big alt" id="contBtn" hidden>Fortsätt sparat spel</button>
   <button class="big alt" id="onlineBtn" hidden>🌐 Spela online</button>
+  <button class="big alt" id="topBtn">🏆 Topplista</button>
   <button class="big alt" id="medalBtn">🏅 Medaljer</button>
 </div></div>
 
@@ -417,6 +435,8 @@ body{background:radial-gradient(120% 70% at 50% -10%,#3f6fd1 0%,#24407e 45%,#162
 <div class="ov" id="ovBattle" hidden><div class="card" id="battleCard"></div></div>
 <div class="ov" id="ovAsk" hidden><div class="card" id="askCard"></div></div>
 <div class="ov" id="ovOnline" hidden><div class="card" id="onlineCard"></div></div>
+<div class="ov" id="ovTop" hidden><div class="card" id="topCard"></div></div>
+<div class="ov" id="ovChat" hidden><div class="card chatcard" id="chatCard"></div></div>
 <div class="ov" id="ovPass" hidden><div class="card" id="passCard"></div></div>
 <div class="ov" id="ovEnd" hidden><div class="card" id="endCard"></div></div>
 
@@ -705,7 +725,7 @@ const CARDS=[
 function newGame(humans,nAI,maxR,diff,preview){
   const used=humans.map(h=>h.ch),others=CH.filter(c=>!c.need).map(c=>c.id).filter(c=>!used.includes(c));
   const one=humans.length===1;
-  const pl=humans.map((h,k)=>({name:one?'Du':esc((h.name||'Spelare '+(k+1)).slice(0,14)),ch:h.ch,ai:false,dev:h.dev||MYDEV}));
+  const pl=humans.map((h,k)=>({name:one?'Du':esc((h.name||'Spelare '+(k+1)).slice(0,14)),tn:String(h.name||'Spelare '+(k+1)).slice(0,14),ch:h.ch,ai:false,dev:h.dev||MYDEV}));
   for(let k=0;k<nAI;k++){const c=others[k];pl.push({name:CH.find(x=>x.id===c).n,ch:c,ai:true,dev:MYDEV})}
   S={fast:maxR===8,ev:null,strike:{},bar:{},wall:{},peace:[],players:pl.map((q,k)=>({...q,col:PC[k],money:1500,pos:0,jail:0,free:0,atk:0,un:0,kills:0,qr:0,mDone:false,out:false,streak:0})),
     diff,own:Array(N).fill(-1),h:Array(N).fill(0),mort:Array(N).fill(false),cur:0,phase:'roll',doubles:0,again:false,pot:0,round:1,maxR,qi:{},streak:0,
@@ -1132,6 +1152,7 @@ function gameOver(){S.over=true;if(!ONLINE)store.del('jr_game3');render();
   const rank=S.players.map((q,k)=>({q,k,w:q.out?-1:worth(k)})).sort((a,b)=>b.w-a.w),top=rank[0].q;
   if(S.players.filter(q=>!q.ai).length>=2)medal('multi');
   if(!top.ai&&!isRemote(rank[0].k)){if(S.fast)medal('fast');if(S.players.some(q=>q.ai)||S.players.filter(q=>!q.ai).length>1)medal('win');if(S.diff==='hard'&&S.players.some(q=>q.ai))medal('winhard')}
+  if(!ONLINE||HOST)recordScores();
   showEnd()}
 function showEnd(){const rank=S.players.map((q,k)=>({q,k,w:q.out?-1:worth(k)})).sort((a,b)=>b.w-a.w),one=solo(),top=rank[0].q,win=!top.ai;
   if(win){sfx('win');confetti(innerWidth/2,innerHeight/3,160);setTimeout(()=>confetti(innerWidth/4,innerHeight/2,80),500);setTimeout(()=>confetti(innerWidth*.75,innerHeight/2,80),900)}else sfx('jail');
@@ -1150,7 +1171,7 @@ function seg(id,val,set){const el=$(id);const paint=()=>el.querySelectorAll('but
 function saveHum(){store.set('jr_hum',optHum);store.set('jr_nh',optNH)}
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 function renderHumans(){const one=optNH===1;
-  $('humans').innerHTML=optHum.slice(0,optNH).map((h,k)=>`<div class="hum" style="--c:${PC[k]}">${one?'<div class="lbl" style="margin:0">Välj din figur</div>':`<input data-h="${k}" maxlength="14" aria-label="Namn för spelare ${k+1}" value="${esc(h.name)}">`}
+  $('humans').innerHTML=optHum.slice(0,optNH).map((h,k)=>`<div class="hum" style="--c:${PC[k]}">${one?`<input data-h="${k}" maxlength="14" aria-label="Ditt namn till topplistan" placeholder="Ditt namn (till topplistan)" value="${esc(h.name)}">`:`<input data-h="${k}" maxlength="14" aria-label="Namn för spelare ${k+1}" value="${esc(h.name)}">`}
    <div class="chars">${CH.map(c=>{const ok=unlocked(c);return `<button data-h="${k}" data-c="${c.id}" aria-label="${c.n}${ok?'':' (låst)'}" aria-pressed="${h.ch===c.id}"${ok?'':' disabled'}>${charSVG(c.id,ok?PC[k]:'#9aa7b5','')}${ok?'':`<span class="lk">🔒${c.need}</span>`}</button>`}).join('')}</div></div>`).join('');
   if(optNH+optAI>4)optAI=4-optNH;if(optNH+optAI<2)optAI=2-optNH;setAI(optAI);store.set('jr_ai',optAI);
   $('segAI').querySelectorAll('button').forEach(b=>{const v=+b.dataset.v;b.disabled=optNH+v>4||optNH+v<2});
@@ -1242,7 +1263,7 @@ async function joinRoom(code){if(!readName())return;if(!/^[A-Z]{4}$/.test(code))
   try{await fbInit()}catch(e){return oMsg('Kunde inte ansluta till servern. Kolla internet och försök igen.')}
   ROOM=code;const m=await FB.get(R('meta'));if(!m.exists()){ROOM=null;return oMsg(`Hittar inget spel med koden ${code}.`)}
   meta=m.val();HOST=meta.host===MYDEV;await FB.set(R(`lobby/${MYDEV}`),{name:oName,ch:oCh,t:Date.now()});store.set('jr_online',{code,host:HOST});lobby()}
-function lobby(){unsubAll();
+function lobby(){unsubAll();listenChat();
   unsub.push(FB.onValue(R('lobby'),sn=>{LOB=sn.val()||{};if(!(ONLINE&&S))drawLobby()}));
   unsub.push(FB.onValue(R('meta'),sn=>{meta=sn.val()||{};if(!HOST){const off=meta.started&&meta.hostOnline===false;if(off!==HOSTOFF){HOSTOFF=off;WAIT=off?'⚠️ Värden har tappat anslutningen – väntar…':null;if(S&&ONLINE)render()}}if(!(ONLINE&&S))drawLobby()}));
   if(!HOST){unsub.push(FB.onValue(R('state'),sn=>{const v=sn.val();if(v&&meta&&meta.started){ONLINE=true;clientState(v)}}));
@@ -1256,7 +1277,7 @@ function drawLobby(){if(ONLINE&&S)return;const list=Object.entries(LOB).sort((a,
   <div class="lbl">Svårighetsgrad</div><div class="seg" id="lDiff">${['easy','medium','hard'].map(v=>`<button data-v="${v}" aria-pressed="${v===lDiff}">${DNAME[v]}</button>`).join('')}</div>
   <div class="lbl">Spellängd</div><div class="seg" id="lLen">${[[8,'Snabb'],[20,'20 rundor'],[0,'Tills en vinner']].map(([v,t])=>`<button data-v="${v}" aria-pressed="${v===lLen}">${t}</button>`).join('')}</div>
   <button class="big" id="lStart"${n+lAI<2?' disabled':''}>Starta spelet!</button>`:`<p class="onote">Väntar på att värden startar spelet…</p>`}
-  <p class="onote" id="oMsg"></p><button class="big alt" id="lLeave">Lämna</button>`)}
+  <button class="big alt" id="lChat">💬 Chatt</button><p class="onote" id="oMsg"></p><button class="big alt" id="lLeave">Lämna</button>`)}
 async function startOnline(){const list=Object.entries(LOB).sort((a,b)=>a[1].t-b[1].t).slice(0,4);
   const humans=list.map(([d,v])=>({name:v.name,ch:v.ch,dev:d}));ONLINE=true;HOST=true;endShown=false;FX=[];
   await FB.remove(R('prompts')).catch(()=>{});newGame(humans,lAI,lLen,lDiff);listenInbox();
@@ -1266,20 +1287,60 @@ async function reconnect(){const r=store.get('jr_online');if(!r)return;oMsg('Ans
   meta=m.val();HOST=meta.host===MYDEV;
   if(HOST&&meta.started){const st=await FB.get(R('state'));if(st.exists()){const o=JSON.parse(st.val());FX=o._fx||[];delete o._ui;delete o._fx;S=o;
     ONLINE=true;busy=false;aiRunning=false;rolling=false;moving=-1;WAIT=null;endShown=false;lastMoney=S.players.map(q=>q.money);unsubAll();
-    await FB.update(R('meta'),{hostOnline:true});FB.onDisconnect(R('meta/hostOnline')).set(false);await FB.remove(R('prompts')).catch(()=>{});listenInbox();
+    await FB.update(R('meta'),{hostOnline:true});FB.onDisconnect(R('meta/hostOnline')).set(false);await FB.remove(R('prompts')).catch(()=>{});listenInbox();listenChat();
     unsub.push(FB.onValue(R('lobby'),sn=>{LOB=sn.val()||{}}));$('ovOnline').hidden=true;$('ovMenu').hidden=true;
     if(S.phase==='buy'&&S.pending<0)S.phase='end';if(!S.phase)S.phase='end';render();publish();toast('↩️ Du är tillbaka som värd',true);
     if(S.over)showEnd();else if(curP().ai)aiTurn();return}}
   await FB.set(R(`lobby/${MYDEV}`),{name:oName||'Spelare',ch:oCh,t:Date.now()}).catch(()=>{});lobby()}
-function leaveOnline(){unsubAll();if(FB&&ROOM){FB.remove(R(`lobby/${MYDEV}`)).catch(()=>{});if(HOST)FB.update(R('meta'),{hostOnline:false}).catch(()=>{})}
+function leaveOnline(){unsubAll();CHAT=[];unread=0;setTimeout(paintChatBtn,0);if(FB&&ROOM){FB.remove(R(`lobby/${MYDEV}`)).catch(()=>{});if(HOST)FB.update(R('meta'),{hostOnline:false}).catch(()=>{})}
   ONLINE=false;HOST=false;ROOM=null;S=null;WAIT=null;HOSTOFF=false;store.del('jr_online');endShown=false;lastFx=0;FX=[];Object.keys(pend).forEach(k=>delete pend[k])}
 $('onlineCard').addEventListener('click',e=>{const t=e.target.closest('button');if(!t||t.disabled)return;sfx('tap');
   if(t.dataset.och){oCh=t.dataset.och;store.set('jr_och',oCh);$('onlineCard').querySelectorAll('[data-och]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.och===oCh));return}
   const sg=t.closest('.seg');if(sg){const v=t.dataset.v;if(sg.id==='lAI')lAI=+v;else if(sg.id==='lDiff')lDiff=v;else if(sg.id==='lLen')lLen=+v;drawLobby();return}
   if(t.id==='oCreate')createRoom();else if(t.id==='oJoin')joinRoom(($('oCode').value||'').trim().toUpperCase());else if(t.id==='oRe')reconnect();
-  else if(t.id==='oBack'){$('ovOnline').hidden=true;openMenu()}else if(t.id==='lStart')startOnline();
+  else if(t.id==='oBack'){$('ovOnline').hidden=true;openMenu()}else if(t.id==='lStart')startOnline();else if(t.id==='lChat'){$('ovOnline').hidden=true;openChat();$('chatClose').onclick=()=>{$('ovChat').hidden=true;$('ovOnline').hidden=false}}
   else if(t.id==='lLeave'){leaveOnline();newGame(humansCfg(),optAI,optLen,optDiff,true);$('ovOnline').hidden=true;openMenu()}});
 $('onlineBtn').hidden=!FIREBASE_CONFIG;$('onlineBtn').onclick=()=>{sfx('tap');if(ONLINE&&S){$('ovMenu').hidden=true;return}onlineHome()};
+
+/* ===================== TOPPLISTA ===================== */
+const unesc=t=>String(t??'').replace(/&#(\d+);/g,(m,c)=>String.fromCharCode(+c));
+function recordScores(){if(!S||S.recorded)return;S.recorded=true;const t=Date.now(),hum=S.players.map((q,k)=>({q,k})).filter(x=>!x.q.ai);
+  const rank=S.players.map((q,k)=>({k,w:q.out?-1:worth(k)})).sort((a,b)=>b.w-a.w),winner=rank[0].k;
+  const rows=hum.map(({q,k})=>({name:unesc(q.tn||q.name).slice(0,14)||'Spelare',ch:q.ch,score:Math.max(0,Math.floor(q.out?0:worth(k))),win:k===winner,diff:S.diff||'medium',fast:!!S.fast,len:S.maxR||0,online:!!ONLINE,t}));
+  const local=(store.get('jr_top')||[]).concat(rows.map(r=>({...r,dev:MYDEV}))).sort((a,b)=>b.score-a.score).slice(0,100);store.set('jr_top',local);
+  if(FIREBASE_CONFIG)fbInit().then(()=>{for(const r of rows)FB.push(FB.ref(FB.db,'rooms/_top/scores'),r).catch(()=>{})}).catch(()=>{})}
+let topTab=FIREBASE_CONFIG?'world':'local',topDiff='all',topCache=null;
+async function showTop(){const card=$('topCard');$('ovTop').hidden=false;
+  const tabs=FIREBASE_CONFIG?`<div class="seg" id="tTab"><button data-v="world" aria-pressed="${topTab==='world'}">🌍 Världen</button><button data-v="local" aria-pressed="${topTab==='local'}">📱 Den här mobilen</button></div>`:'';
+  const dseg=`<div class="seg" id="tDiff" style="margin-top:6px">${[['all','Alla'],['easy','Lätt'],['medium','Medel'],['hard','Svår']].map(([v,l])=>`<button data-v="${v}" aria-pressed="${topDiff===v}">${l}</button>`).join('')}</div>`;
+  card.innerHTML=`<h2>🏆 Topplista</h2>${tabs}${dseg}<ul class="toplist" id="tList"><li style="display:block;text-align:center;opacity:.7">Laddar…</li></ul><button class="big alt" id="topClose">Stäng</button>`;
+  let rows=[];
+  if(topTab==='world'&&FIREBASE_CONFIG){try{await fbInit();if(!topCache){const sn=await FB.get(FB.ref(FB.db,'rooms/_top/scores'));topCache=Object.values(sn.val()||{})}rows=topCache}catch(e){$('tList').innerHTML='<li style="display:block;text-align:center">Kunde inte hämta topplistan just nu.</li>';return}}
+  else rows=store.get('jr_top')||[];
+  rows=rows.filter(r=>r&&typeof r.score==='number'&&(topDiff==='all'||r.diff===topDiff)).sort((a,b)=>b.score-a.score).slice(0,25);
+  const me=(store.get('jr_oname')||'').toLowerCase(),dn={easy:'Lätt',medium:'Medel',hard:'Svår'};
+  $('tList').innerHTML=rows.length?rows.map((r,n)=>`<li class="${me&&String(r.name).toLowerCase()===me?'me':''}"><b>${n<3?['🥇','🥈','🥉'][n]:n+1}</b>${charSVG(CH.some(c=>c.id===r.ch)?r.ch:'katt',PC[n%4],'')}<span class="tn">${esc(String(r.name).slice(0,14))}${r.win?' 🏆':''}<small>${dn[r.diff]||''}${r.fast?' · snabb':r.len?` · ${r.len} rundor`:' · tills en vinner'}${r.online?' · online':''} · ${new Date(r.t).toLocaleDateString('sv-SE')}</small></span><span class="ts">${Number(r.score).toLocaleString('sv-SE')} kr</span></li>`).join('')
+    :'<li style="display:block;text-align:center;opacity:.7">Inga resultat än – spela klart ett parti så hamnar du här!</li>'}
+$('topCard').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sfx('tap');if(b.id==='topClose'){$('ovTop').hidden=true;return}
+  const sg=b.closest('.seg');if(!sg)return;if(sg.id==='tTab'){topTab=b.dataset.v;topCache=null}else topDiff=b.dataset.v;showTop()});
+$('topBtn').onclick=()=>{sfx('tap');topCache=null;showTop()};
+$('ovTop').addEventListener('click',e=>{if(e.target.id==='ovTop')$('ovTop').hidden=true});
+
+/* ===================== CHATT (bara online) ===================== */
+let CHAT=[],unread=0;const QUICK=['👍','😂','😮','😡','🎉','Bra drag!','Snälla, sälj!','Nej!!','GG 🏆'];
+function chatMe(){const k=mySeat();const q=k>=0?S.players[k]:null;return{name:q?unesc(q.tn||q.name):(oName||'Spelare'),col:q?q.col:PC[0],ch:q?q.ch:oCh}}
+function listenChat(){CHAT=[];unread=0;paintChatBtn();unsub.push(FB.onChildAdded(R('chat'),sn=>{const m=sn.val();if(!m||typeof m.text!=='string')return;CHAT.push(m);if(CHAT.length>80)CHAT.shift();
+  if($('ovChat').hidden){if(m.from!==MYDEV&&Date.now()-(m.t||0)<60000){unread++;toast(`💬 <b>${esc(String(m.name).slice(0,14))}:</b> ${esc(m.text.slice(0,80))}`,true);sfx('card')}paintChatBtn()}else drawChat()}))}
+function paintChatBtn(){$('chatBtn').hidden=!(ONLINE||ROOM);$('chatBadge').hidden=!unread;$('chatBadge').textContent=unread>9?'9+':unread}
+function drawChat(){const box=$('msgs');if(!box)return;box.innerHTML=CHAT.length?CHAT.map(m=>`<div class="msg${m.from===MYDEV?' mine':''}">${charSVG(CH.some(c=>c.id===m.ch)?m.ch:'katt',/^#[0-9a-f]{6}$/i.test(m.col)?m.col:'#9aa7b5','')}<div class="bub"><i>${esc(String(m.name).slice(0,14))}</i>${esc(m.text.slice(0,140))}</div></div>`).join(''):'<p class="onote" style="text-align:center">Inga meddelanden än. Säg hej! 👋</p>';box.scrollTop=box.scrollHeight}
+function openChat(){unread=0;paintChatBtn();$('chatCard').innerHTML=`<h2>💬 Chatt</h2><div class="msgs" id="msgs"></div><div class="quick">${QUICK.map(q=>`<button data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>
+  <form class="chatin" id="chatForm"><input id="chatIn" maxlength="140" placeholder="Skriv ett meddelande…" autocomplete="off"><button type="submit">Skicka</button></form><button class="big alt" id="chatClose">Stäng</button>`;
+  $('ovChat').hidden=false;drawChat()}
+function sendChat(text){text=String(text).trim().slice(0,140);if(!text||!FB||!ROOM)return;const me=chatMe();FB.push(R('chat'),{from:MYDEV,name:me.name,col:me.col,ch:me.ch,text,t:Date.now()}).catch(()=>{});sfx('tap')}
+$('chatBtn').onclick=()=>{sfx('tap');openChat()};
+$('chatCard').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='chatClose'){$('ovChat').hidden=true;return}if(b.dataset.q)sendChat(b.dataset.q)});
+$('chatCard').addEventListener('submit',e=>{e.preventDefault();const i=$('chatIn');sendChat(i.value);i.value='';i.focus()});
+$('ovChat').addEventListener('click',e=>{if(e.target.id==='ovChat')$('ovChat').hidden=true});
 /* =================== slut ONLINE =================== */
 
 let view=store.get('jr_view')||{d3:true,rz:0};
