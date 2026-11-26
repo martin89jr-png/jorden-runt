@@ -1,0 +1,1303 @@
+<!DOCTYPE html>
+<html lang="sv"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#24407e">
+<title>Jorden Runt</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Color+Emoji&display=swap" rel="stylesheet">
+<style>
+/* VOICE: lekfullt brädspel, resfeber och sommarlov
+   IDEA: ett resebräde runt jorden – flaggor runt kanten, en snurrande jordglob med flygplan i mitten
+   PICTURE: brädet; i mitten globen, din figur med pratbubbla, tärningar och knappar
+   COLOUR and TYPE: himmelsblått, krämvitt bräde, fem inkomstfärger, korallröd spelare; Lilita One + Nunito
+   LAYOUT: brädet överst i full bredd, spelare/länder/händelser under; sida vid sida över 900px */
+:root{color-scheme:light;--sky:#2aa7e8;--sky2:#7fd3ff;--paper:#fffaf0;--board:#ffd66b;--ink:#23304a;--p:#ff5a4e;--ok:#2bb673;--bad:#e0473c}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;color:var(--ink);font:16px/1.45 Nunito,system-ui,sans-serif,'Apple Color Emoji','Noto Color Emoji';-webkit-tap-highlight-color:transparent}
+body{min-height:100dvh;background:linear-gradient(#2aa7e8,#7fd3ff 60%,#b8ecff);overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.cloud{position:fixed;z-index:0;width:140px;height:44px;background:#fff;border-radius:40px;opacity:.75;pointer-events:none;animation:drift linear infinite}
+.cloud::before,.cloud::after{content:'';position:absolute;background:#fff;border-radius:50%}
+.cloud::before{width:60px;height:60px;left:22px;top:-28px}.cloud::after{width:44px;height:44px;left:70px;top:-18px}
+@keyframes drift{from{transform:translateX(-200px)}to{transform:translateX(calc(100vw + 200px))}}
+.wrap{position:relative;z-index:1;max-width:1140px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 8px) max(8px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 24px) max(8px,env(safe-area-inset-left));display:grid;gap:14px}
+@media(min-width:900px){.wrap{grid-template-columns:minmax(0,620px) minmax(0,1fr);align-items:start;padding-top:24px}}
+.top{display:flex;align-items:center;gap:6px;padding:2px 2px 8px}
+.top h1{flex:1;margin:0;font:400 clamp(24px,7vw,30px)/1 'Lilita One',sans-serif;color:#fff;text-shadow:0 3px 0 #1677b3}
+.btn{min-width:44px;min-height:44px;border-radius:14px;border:0;background:rgba(255,255,255,.3);color:#fff;padding:0 12px;font-weight:900}
+.btn[aria-pressed=false]{opacity:.55}
+.board{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));grid-template-rows:repeat(9,minmax(0,1fr));aspect-ratio:1;width:100%;max-width:620px;gap:3px;background:var(--board);padding:4px;border-radius:20px;box-shadow:0 7px 0 #e0a92b,0 24px 40px rgba(10,60,110,.35)}
+.stage{perspective:1300px;perspective-origin:50% 0;margin-bottom:var(--mb,0px);touch-action:pan-y;max-width:620px}
+.board{position:relative;--tilt:0deg;--rz:0deg;transform:rotateX(var(--tilt)) rotateZ(var(--rz)) scale(var(--sc,1));transform-origin:50% 45%;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.3,1.3,.5,1)}
+.board.d3{box-shadow:0 10px 0 #d3981f,0 13px 0 #b77f12,0 40px 40px rgba(10,60,110,.35)}
+.board.d3 .cell{box-shadow:0 3px 0 #e8b94a}
+.stage.drag .board{transition:none}
+.mc{transform:rotateZ(calc(-1*var(--rz)));transition:transform .6s}
+.viewbar{display:flex;align-items:center;gap:6px;margin-top:14px;position:relative;z-index:2;max-width:620px}
+.viewbar span{font-size:13px;font-weight:800;color:#fff;opacity:.9;text-shadow:0 1px 0 #1677b3}
+.viewbar .btn[aria-pressed=true]{background:#fff;color:var(--sky)}
+#blds{position:absolute;inset:0;pointer-events:none;transform-style:preserve-3d;z-index:2;transform:translateZ(3px)}
+.bld{position:absolute;left:0;top:0;width:0;height:0;transform-style:preserve-3d}
+.bsvg{display:block;overflow:visible;transform-origin:50% 100%}
+.bsvg.grow{animation:grow .7s cubic-bezier(.3,1.6,.5,1)}
+.bsvg.hit{animation:hit .6s ease-out}
+@keyframes grow{from{transform:scaleY(0) scaleX(.6);opacity:0}}
+@keyframes hit{20%{transform:translateX(-3px) rotate(-4deg)}40%{transform:translateX(3px) rotate(3deg)}60%{transform:translateX(-2px)}}
+#tokens{position:absolute;inset:0;pointer-events:none;transform-style:preserve-3d;z-index:3;transform:translateZ(4px)}
+.ptok{position:absolute;left:0;top:0;width:0;height:0;transition:transform .21s linear;transform-style:preserve-3d}
+.stand{position:absolute;left:0;bottom:0;transform:translateX(-50%) rotateZ(calc(-1*var(--rz))) rotateX(calc(-1*var(--tilt)));transform-origin:50% 100%;transition:transform .6s}
+.tsvg{display:block;width:clamp(20px,5.8vw,32px);filter:drop-shadow(0 3px 2px rgba(0,0,0,.35));transform-origin:50% 100%}
+.ptok.walk .tsvg{animation:walk .21s ease-in-out infinite alternate}
+.ptok.now .tsvg{animation:bob .8s ease-in-out infinite alternate}
+@keyframes walk{from{transform:rotate(-9deg)}to{transform:rotate(9deg) translateY(-3px)}}
+.offer{margin-top:4px;padding-top:4px;border-top:2px dashed #e3eef6}
+.step{display:grid;grid-template-columns:1fr 1fr 1.6fr 1fr 1fr;gap:6px;align-items:center}
+.step button{min-height:44px;border:0;border-radius:12px;background:#e8f4fb;font-weight:900;box-shadow:0 3px 0 #9fb7c9}
+.step output{font:400 22px 'Lilita One',sans-serif;white-space:nowrap}
+.note2{margin:10px 0 0;font-size:14px;font-weight:700}
+.lmk{position:absolute;right:1px;top:14%;font-size:clamp(12px,3.4vw,20px);line-height:1}
+.lmk.new{animation:pop .5s}
+.stk{position:absolute;left:1px;top:14%;font-size:clamp(10px,2.8vw,16px);line-height:1}
+.evt{font-size:clamp(11px,2.9vw,13px);font-weight:900;background:#fff3b0;border-radius:10px;padding:3px 8px;max-width:96%;box-shadow:0 2px 0 rgba(0,0,0,.08)}
+#toasts{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 10px);transform:translateX(-50%);display:grid;gap:6px;z-index:20;pointer-events:none;width:min(92vw,420px)}
+.toast{background:#fff;border-radius:16px;padding:10px 14px;font-weight:900;box-shadow:0 6px 0 rgba(10,60,110,.2),0 10px 30px rgba(0,0,0,.2);animation:tin .35s ease-out}
+.toast.out{transition:opacity .4s,transform .4s;opacity:0;transform:translateY(-10px)}
+@keyframes tin{from{transform:translateY(-20px);opacity:0}}
+.wheelbox{position:relative;width:min(76vw,290px);aspect-ratio:1;margin:6px auto 4px}
+.wheel{width:100%;height:100%;transition:transform 3.2s cubic-bezier(.12,.85,.2,1);filter:drop-shadow(0 6px 0 rgba(0,0,0,.12))}
+.pointer{position:absolute;left:50%;top:-8px;transform:translateX(-50%);border:13px solid transparent;border-top:24px solid var(--ink);z-index:2}
+.medals{display:grid;gap:6px;text-align:left;max-height:55vh;overflow:auto;margin-bottom:6px}
+.medal{display:grid;grid-template-columns:40px 1fr;align-items:center;gap:8px;padding:6px 8px;border-radius:12px;background:#f6fbff}
+.medal span{font-size:28px;text-align:center}.medal b{display:block}.medal small{opacity:.7;font-size:13px;font-weight:700}
+.medal.no{opacity:.45;filter:grayscale(1)}
+.chars button .lk{font-size:11px;font-weight:900}
+.chars button:disabled{opacity:.5}
+.cell{position:relative;transform:translateZ(1px);background:var(--paper);border-radius:8px;overflow:hidden;display:flex;flex-direction:column;align-items:center;padding:0 1px 2px;text-align:center;border:0;line-height:1.05;transition:transform .15s}
+.cell:active{transform:translateZ(1px) scale(.95)}
+.cell.corner{background:#fff2c7}
+.cell.lit{box-shadow:inset 0 0 0 3px var(--p);animation:glow .8s ease-in-out infinite alternate}
+@keyframes glow{to{box-shadow:inset 0 0 0 3px #fff}}
+.strip{height:17%;width:calc(100% + 2px);flex:none;display:flex;align-items:center;justify-content:center;gap:2px}
+.strip i{width:6px;height:6px;background:#fff;border:1.5px solid var(--ink);border-radius:1px}
+.strip b{width:14px;height:7px;background:#c0392b;border:1.5px solid #fff;border-radius:2px}
+.flag{font-size:clamp(13px,4vw,24px);line-height:1.1;margin-top:1px}
+.nm{font-weight:900;font-size:clamp(7.5px,1.95vw,11.5px);hyphens:manual;overflow-wrap:anywhere}
+.pr{font-size:clamp(7px,1.8vw,10px);opacity:.65;font-weight:800}
+.corner .flag{font-size:clamp(17px,5.2vw,30px);margin-top:12%}
+.ownb{position:absolute;left:0;right:0;bottom:0;height:5px}
+.cell.mort{background:repeating-linear-gradient(135deg,#ece3cf 0 6px,#fffaf0 6px 12px)}
+.cell.mort .flag{filter:grayscale(1);opacity:.5}
+.tk{position:absolute;inset:auto 0 2px 0;display:flex;justify-content:center;pointer-events:none}
+.tok{display:block;width:clamp(20px,6.2vw,32px);flex:none;filter:drop-shadow(0 2px 1px rgba(0,0,0,.3))}
+.tk .tok+.tok{margin-left:-10px}
+.tok.now{animation:bob .8s ease-in-out infinite alternate}
+.tok.hop{animation:hop .2s ease-out}
+@keyframes bob{to{transform:translateY(-3px)}}
+@keyframes hop{40%{transform:translateY(-12px) scale(1.12)}}
+.mid{grid-area:2/2/9/9;position:relative;transform:translateZ(2px);z-index:2;border-radius:16px;overflow:hidden;background:radial-gradient(circle at 50% 40%,#e9f8ff,#bfe8ff 70%,#9ad8fb)}
+.globe{position:absolute;left:50%;top:50%;width:92%;aspect-ratio:1;transform:translate(-50%,-50%);opacity:.5;pointer-events:none}
+.globe .land{animation:spin 30s linear infinite}
+@keyframes spin{to{transform:translateX(-200px)}}
+.orbit{transform-origin:100px 100px;animation:orbit 9s linear infinite}
+@keyframes orbit{to{transform:rotate(360deg)}}
+.mc{position:relative;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(4px,1.3vw,10px);padding:8px;text-align:center}
+.who{display:flex;align-items:flex-end;gap:6px;max-width:100%}
+.who .tok{width:clamp(40px,12vw,60px);animation:bob .8s ease-in-out infinite alternate}
+.bubble{-webkit-line-clamp:3!important;position:relative;background:#fff;border-radius:16px;padding:6px 10px;font-weight:800;font-size:clamp(12px,3.1vw,15px);text-align:left;box-shadow:0 3px 0 rgba(0,0,0,.12);max-width:min(240px,62vw);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.bubble::before{content:'';position:absolute;left:-7px;bottom:10px;border:7px solid transparent;border-right-color:#fff;border-left:0}
+.bubble.card{background:#fff3b0}.bubble.card::before{border-right-color:#fff3b0}
+.round{font-size:13px;font-weight:800;opacity:.7}
+.dice{display:flex;gap:10px}
+.die{width:clamp(34px,10vw,52px);aspect-ratio:1;background:#fff;border-radius:22%;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:15%;box-shadow:0 4px 0 #9fb7c9}
+.die span{border-radius:50%;background:var(--ink);margin:12%}
+.die.roll{animation:shake .12s linear infinite}
+@keyframes shake{50%{transform:rotate(14deg) translateY(-4px)}}
+.acts{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.act{min-height:44px;border:0;border-radius:14px;background:var(--p);color:#fff;padding:0 14px;font:400 clamp(16px,4.2vw,20px) 'Lilita One',sans-serif;box-shadow:0 4px 0 #b8342b}
+.act.alt{background:#fff;color:var(--ink);box-shadow:0 4px 0 #9fb7c9}
+.act:disabled{opacity:.5}
+.act:active{transform:translateY(2px);box-shadow:none}
+.act.pulse{animation:pls 1.2s ease-in-out infinite}
+@keyframes pls{50%{transform:scale(1.06)}}
+.pot{font-size:13px;font-weight:800;opacity:.75}
+.side{display:grid;gap:12px}
+.panel{background:rgba(255,255,255,.85);border-radius:18px;padding:12px;box-shadow:0 4px 0 rgba(22,119,179,.25)}
+.panel h2{margin:0 0 8px;font:400 20px/1.1 'Lilita One',sans-serif}
+.pl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pc{position:relative;display:grid;grid-template-columns:auto 1fr;gap:0 8px;align-items:center;background:#fff;padding:6px 10px;border-radius:14px;border:3px solid transparent;box-shadow:0 2px 0 rgba(0,0,0,.08)}
+.pc.cur{border-color:var(--c)}
+.pc.out{opacity:.4;filter:grayscale(1)}
+.pc .tok{grid-row:span 2;width:38px}
+.money{font:400 21px 'Lilita One',sans-serif;white-space:nowrap}
+.pc small{opacity:.75;font-size:13px;font-weight:800}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:flex;align-items:center;gap:6px;min-height:40px;border:0;border-radius:12px;background:#fff;padding:0 10px 0 0;font-weight:900;overflow:hidden;box-shadow:0 2px 0 rgba(0,0,0,.08)}
+.chip i{width:9px;align-self:stretch}
+.chip em{font-style:normal;font-weight:700;opacity:.65;font-size:13px}
+.empty{opacity:.7;margin:0;font-size:15px}
+.log{margin:0;padding:0;list-style:none;display:grid;gap:4px;font-size:15px}
+.log li{opacity:.6}.log li:first-child{opacity:1;font-weight:800}
+.ov{position:fixed;inset:0;display:grid;place-items:center;background:rgba(10,50,90,.55);padding:18px;z-index:5;overflow:auto}
+.ov[hidden]{display:none}
+.card{width:min(100%,420px);background:#fff;border-radius:24px;padding:22px 18px 18px;box-shadow:0 8px 0 #9fb7c9,0 24px 50px rgba(0,0,0,.35);text-align:center;animation:pop .25s ease-out}
+@keyframes pop{from{transform:scale(.85);opacity:0}}
+.card h1{font:400 clamp(40px,12vw,52px)/1.05 'Lilita One',sans-serif;margin:0 0 6px;color:var(--sky);text-shadow:0 3px 0 #1677b3}
+.card h2{font:400 30px/1.1 'Lilita One',sans-serif;margin:0 0 8px}
+.card p{margin:0 0 12px;font-weight:700}
+.lbl{font-weight:900;margin:12px 0 6px;text-align:left}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;min-height:44px;border-radius:12px;border:2px solid #cfe0ec;background:#fff;font-weight:900}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.chars button{border:3px solid #e3eef6;background:#f6fbff;border-radius:14px;padding:6px 2px 4px;font-weight:900;font-size:13px;display:grid;justify-items:center;gap:2px}
+.chars button svg{width:46px}
+.chars button[aria-pressed=true]{border-color:var(--p);background:#fff1ef}
+.hum{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin-top:8px;padding:8px;border-radius:14px;background:#f6fbff;border:3px solid var(--c)}
+.hum input{width:100%;min-height:44px;border-radius:10px;border:2px solid #cfe0ec;padding:0 10px;font:800 16px Nunito,sans-serif;color:var(--ink)}
+.hum .chars{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.hum .chars button{padding:3px 0;border-width:2px}.hum .chars button svg{width:100%;max-width:38px}
+.seg button:disabled{opacity:.3}
+.big{display:block;width:100%;min-height:54px;border:0;border-radius:18px;background:var(--p);color:#fff;font:400 23px 'Lilita One',sans-serif;box-shadow:0 5px 0 #b8342b;margin-top:14px}
+.big.alt{background:#e8f4fb;color:var(--ink);box-shadow:0 5px 0 #9fb7c9;font-size:19px;min-height:48px}
+.big:disabled{opacity:.45}
+details{text-align:left;margin-top:12px;font-size:15px}
+summary{font-weight:900;cursor:pointer;min-height:32px}
+details ul{padding-left:18px;margin:6px 0 0}
+.sh-head{margin:-22px -18px 12px;padding:14px 18px;border-radius:24px 24px 0 0;color:#fff;font:400 28px 'Lilita One',sans-serif;text-shadow:0 2px 0 rgba(0,0,0,.25);display:flex;align-items:center;gap:10px;justify-content:center}
+.sh-head span{font-size:38px}
+.tier{display:inline-block;padding:2px 10px;border-radius:20px;font-weight:900;font-size:13px;color:#fff;margin-bottom:8px}
+.rt{width:100%;border-collapse:collapse;font-size:15px;text-align:left}
+.rt td{padding:4px 0;border-bottom:1px solid #e3eef6}
+.rt td:last-child{text-align:right;white-space:nowrap;font-weight:900}
+.rt tr.on td{color:var(--p)}
+.sh-acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.sh-acts .big{margin:0;font-size:17px;min-height:48px}
+.qflag{font-size:64px;line-height:1;margin:-4px 0 4px;animation:wave 1.6s ease-in-out infinite alternate;display:inline-block}
+@keyframes wave{to{transform:rotate(-8deg) scale(1.05)}}
+.qtag{font-weight:900;color:var(--sky);font-size:14px}
+.qq{font:400 22px/1.2 'Lilita One',sans-serif;margin:6px 0 14px;text-wrap:balance}
+.qopts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.qopt{min-height:58px;border:0;border-radius:14px;background:#e8f4fb;font-weight:900;font-size:16px;box-shadow:0 4px 0 #9fb7c9;padding:6px}
+.qopt.right{background:var(--ok);color:#fff;box-shadow:0 4px 0 #1d8a55}
+.qopt.wrong{background:var(--bad);color:#fff;box-shadow:0 4px 0 #a5302a;animation:no .3s}
+@keyframes no{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.qres{min-height:28px;font-weight:900;font-size:18px;margin-top:12px}
+.rank{list-style:none;padding:0;margin:0 0 6px;text-align:left}
+.rank li{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #e3eef6;font-weight:900}
+.rank li svg{width:34px}
+.rank li span:last-child{margin-left:auto;white-space:nowrap}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:9}
+#conf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:8}
+.float{position:fixed;font:400 22px 'Lilita One',sans-serif;animation:up 1.4s ease-out forwards;text-shadow:0 2px 0 #fff;white-space:nowrap}
+@keyframes up{to{transform:translateY(-50px);opacity:0}}
+
+/* ===== Modernt tema: lugn kvällshimmel, glaspaneler, mjuka skuggor, Fredoka för rubriker ===== */
+:root{--ink:#1d2a44;--p:#ff5d5d;--p2:#ff8a5c;--glass:rgba(255,255,255,.12);--line:rgba(255,255,255,.22);--ok:#22b07d;--bad:#e5484d;--sky:#3b82f6}
+body{background:radial-gradient(120% 70% at 50% -10%,#3f6fd1 0%,#24407e 45%,#16254b 100%) fixed;color:#fff}
+.cloud{width:280px;height:280px;border-radius:50%;background:radial-gradient(circle,rgba(120,190,255,.28),transparent 70%);opacity:1}
+.cloud::before,.cloud::after{display:none}
+.top h1{font:600 clamp(24px,7vw,30px)/1 Fredoka,sans-serif;text-shadow:none;background:linear-gradient(90deg,#fff,#bfe3ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.btn{background:var(--glass);border:1px solid var(--line);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-radius:14px;font-weight:800}
+.board{background:linear-gradient(145deg,#f3e6c8,#e3cfa2);box-shadow:0 30px 60px rgba(5,15,40,.45);border-radius:20px;padding:4px;gap:2px}
+.board.d3{box-shadow:0 8px 0 #c9b283,0 11px 0 #a8905f,0 40px 60px rgba(5,15,40,.5)}
+.board.d3 .cell{box-shadow:0 2px 0 rgba(150,120,70,.35)}
+.cell{background:#fffdf8;border-radius:9px;color:var(--ink)}
+.cell.corner{background:linear-gradient(160deg,#fff8e6,#fbe6bb)}
+.mid{background:radial-gradient(circle at 50% 35%,#f5fbff,#d9effc 60%,#bfe2f7);border-radius:18px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.7)}
+.globe{opacity:.32}
+.round,.pot{color:#4a5a78;opacity:1}
+.bubble{border-radius:18px;box-shadow:0 6px 18px rgba(29,42,68,.12);color:var(--ink)}
+.die{border-radius:24%;box-shadow:0 6px 14px rgba(29,42,68,.18),inset 0 -3px 0 rgba(0,0,0,.06)}
+.die span{background:#1d2a44}
+.act{font:600 clamp(16px,4.2vw,19px) Fredoka,sans-serif;background:linear-gradient(135deg,var(--p2),var(--p));box-shadow:0 8px 18px rgba(255,93,93,.35);border-radius:16px}
+.act:active{transform:scale(.97);box-shadow:0 4px 10px rgba(255,93,93,.3)}
+.act.alt{background:#fff;color:var(--ink);box-shadow:0 6px 16px rgba(29,42,68,.14)}
+.evt{background:#fff;border:1px solid #ffe08a;box-shadow:0 4px 12px rgba(29,42,68,.1);color:var(--ink)}
+.panel{background:var(--glass);border:1px solid var(--line);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 20px 40px rgba(5,15,40,.25);border-radius:22px;color:#fff}
+.panel h2{font:600 19px/1.1 Fredoka,sans-serif}
+.pc{background:rgba(255,255,255,.07);border:2px solid transparent;box-shadow:none;color:#fff}
+.pc.cur{border-color:var(--c);background:rgba(255,255,255,.15)}
+.money{font:600 21px Fredoka,sans-serif}
+.pc small{opacity:.8}
+.chip{background:rgba(255,255,255,.95);color:var(--ink);box-shadow:none}
+.empty{color:#fff;opacity:.75}
+.log li{opacity:.65}.log li:first-child{opacity:1}
+.viewbar span{color:rgba(255,255,255,.75);text-shadow:none;font-weight:700}
+.viewbar .btn[aria-pressed=true]{background:#fff;color:#24407e}
+.ov{background:rgba(10,20,45,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.card{border-radius:28px;box-shadow:0 30px 80px rgba(5,15,40,.45);color:var(--ink)}
+.card h1{font:600 clamp(40px,12vw,50px)/1.05 Fredoka,sans-serif;background:linear-gradient(90deg,#3b82f6,#8b5cf6);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
+.card h2{font:600 28px/1.15 Fredoka,sans-serif}
+.big{font:600 21px Fredoka,sans-serif;background:linear-gradient(135deg,var(--p2),var(--p));box-shadow:0 10px 22px rgba(255,93,93,.32);border-radius:18px}
+.big:active{transform:scale(.98)}
+.big.alt{background:#f1f5fb;color:var(--ink);box-shadow:none;font-size:18px}
+.seg button{border:1.5px solid #e3e9f2;border-radius:12px}
+.seg button[aria-pressed=true]{background:#1d2a44;border-color:#1d2a44;color:#fff}
+.chars button{border:2px solid #edf1f7;background:#f7f9fc}
+.chars button[aria-pressed=true]{border-color:var(--p);background:#fff3f1}
+.hum{background:#f7f9fc;border:2px solid var(--c)}
+.qopt{background:#f1f5fb;box-shadow:none;border:1.5px solid #e3e9f2;border-radius:16px}
+.qopt.right{background:var(--ok);border-color:var(--ok);box-shadow:none;color:#fff}
+.qopt.wrong{background:var(--bad);border-color:var(--bad);box-shadow:none;color:#fff}
+.qq{font:600 21px/1.25 Fredoka,sans-serif}
+.qtag{color:var(--sky)}
+.toast{background:rgba(20,32,64,.94);color:#fff;border:1px solid rgba(255,255,255,.15);box-shadow:0 14px 40px rgba(5,15,40,.4)}
+.sh-head{font:600 26px Fredoka,sans-serif;text-shadow:none}
+.tier{border-radius:999px}
+.step button{background:#f1f5fb;box-shadow:none;border:1.5px solid #e3e9f2}
+.step output{font:600 22px Fredoka,sans-serif}
+.pointer{border-top-color:#1d2a44}
+.medal{background:#f7f9fc}
+.float{font:600 22px Fredoka,sans-serif;text-shadow:0 2px 8px rgba(0,0,0,.35)}
+
+/* ===== Text som alltid får plats: rutorna skalar text efter sin egen storlek ===== */
+.cell{container-type:size;justify-content:flex-start;padding:0 2px}
+.strip{height:11%;margin-bottom:0}
+.flag{font-size:clamp(14px,4.4vw,28px);font-size:38cqmin;line-height:1;margin-top:2cqh;filter:drop-shadow(0 1px 1px rgba(0,0,0,.18))}
+.nm{font-size:clamp(7px,1.8vw,11px);font-size:21cqw;line-height:1;margin-top:1cqh;max-width:100%;letter-spacing:-.02em}
+.pr{font-size:clamp(6.5px,1.6vw,10px);font-size:17cqw;line-height:1;margin-top:2cqh;white-space:nowrap;font-weight:900}
+.corner .flag{font-size:clamp(15px,4.6vw,28px);font-size:30cqmin;margin-top:5cqh}
+.corner .nm{font-size:18cqw}
+.lmk{font-size:24cqmin;top:13%;right:2%}
+.stk{font-size:20cqmin;top:13%;left:2%}
+.mc{padding:9% 10%;gap:clamp(4px,1.6vw,10px)}
+.evbar{margin:0 2px 10px;padding:8px 12px;border-radius:14px;background:rgba(255,255,255,.14);border:1px solid var(--line);font-weight:800;font-size:14px;line-height:1.35;color:#fff}
+.evbar:empty{display:none}
+.drow{display:flex;align-items:center;gap:6px;justify-content:center}
+.drow .die{width:clamp(32px,9.5vw,44px)}
+.drow .dice{gap:6px}
+.tool{width:clamp(36px,10vw,44px);height:clamp(36px,10vw,44px);border-radius:14px;border:0;background:#fff;box-shadow:0 6px 14px rgba(29,42,68,.14);font-size:19px;font-weight:900;color:var(--ink);display:grid;place-items:center;padding:0}
+.tool:disabled{opacity:.5}.tool small{font-size:11px;margin-left:1px}
+.bubble{-webkit-line-clamp:4!important;font-size:clamp(11px,2.9vw,14px)}
+.evt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.flag.sm{font-size:27cqmin;margin-top:1cqh}.nm.two{font-size:18cqw;line-height:.95;margin-top:1cqh}
+.bt{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;margin:6px 0}
+.bt>div{display:grid;justify-items:center;gap:2px}.bt svg{width:64px}.bt small{font-weight:800;opacity:.7}
+.vs{font:600 26px Fredoka,sans-serif;color:var(--p)}
+.bt .die{width:46px;margin-top:6px}
+.mis{font-size:15px;line-height:1.4}.mis .btn{margin-top:6px}
+.cell.occ .flag,.cell.occ .flag.sm{font-size:24cqmin;margin-top:1cqh}
+.cell.occ .nm{margin-top:1cqh;line-height:1}
+.cell.occ .nm.two{font-size:17cqw}
+.cell.occ .pr{display:none}
+.cell.corner.occ .flag{font-size:13cqmin;margin-top:1cqh}
+.cell.corner.occ .nm{font-size:16cqw!important;line-height:.95}
+.cell.occ .lmk,.cell.occ .stk{font-size:16cqmin}
+.scene{width:100%;max-width:340px;margin:4px auto 0;display:block;border-radius:16px;overflow:hidden}
+.scene *{transform-box:fill-box}
+.scene .tank{animation:drive 1.3s cubic-bezier(.2,.7,.3,1) forwards;transform:translateX(-170px)}
+@keyframes drive{to{transform:translateX(0)}}
+.scene .tracks circle{transform-origin:center;animation:roll .25s linear 5}
+@keyframes roll{to{transform:rotate(360deg)}}
+.scene .barrel{transform-origin:left center;animation:recoil .3s ease-out 1.45s}
+@keyframes recoil{40%{transform:translateX(-6px)}}
+.scene .flash{opacity:0;transform-origin:left center;animation:flash .18s 1.45s}
+@keyframes flash{0%,100%{opacity:0}30%{opacity:1;transform:scale(1.3)}}
+.scene .shell{opacity:0;animation:shot .32s linear 1.5s forwards}
+@keyframes shot{0%{opacity:1;transform:translateX(0)}99%{opacity:1;transform:translateX(82px)}100%{opacity:0;transform:translateX(82px)}}
+.scene .boom circle{opacity:0;transform-origin:center;animation:boom .7s ease-out 1.8s forwards}
+.scene .boom circle:nth-child(2){animation-delay:1.86s}.scene .boom circle:nth-child(3){animation-delay:1.92s}
+@keyframes boom{0%{opacity:1;transform:scale(.1)}60%{opacity:.9}100%{opacity:0;transform:scale(1.8)}}
+.scene .house{transform-origin:center bottom;animation:fall .7s ease-in 1.85s forwards}
+@keyframes fall{30%{transform:rotate(-8deg) translateY(-4px)}100%{transform:rotate(14deg) translateY(16px) scaleY(.35);opacity:.15}}
+.scene .rubble{opacity:0;animation:fadein .4s 2.3s forwards}
+.scene .smoke circle{opacity:0;transform-origin:center;animation:smoke 1.6s ease-out 2.1s forwards}
+.scene .smoke circle:nth-child(2){animation-delay:2.3s}.scene .smoke circle:nth-child(3){animation-delay:2.5s}
+@keyframes smoke{0%{opacity:.7;transform:translateY(0) scale(.5)}100%{opacity:0;transform:translateY(-34px) scale(1.6)}}
+@keyframes fadein{to{opacity:1}}
+.dsd{margin-top:10px;font-size:14px}.dsd summary{font-weight:800;min-height:36px;display:flex;align-items:center;cursor:pointer}
+.dsn{margin:4px 0 8px;opacity:.85}
+.dsr{display:grid;grid-template-columns:22px 1fr 40px;align-items:center;gap:8px;margin:3px 0}
+.dsr span{font-weight:900;text-align:right}.dsr em{font-style:normal;font-weight:800;text-align:right;white-space:nowrap}
+.dsb{position:relative;height:12px;border-radius:6px;background:rgba(255,255,255,.12)}
+.dsb i{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:linear-gradient(90deg,#ff8a5c,#ff5d5d)}
+.dsb b{position:absolute;top:-3px;bottom:-3px;width:2px;background:#fff;border-radius:1px}
+.flag,.qflag,.sh-head span,.chip,.bubble,.evbar,.toast,.qtag,.rt,#askCard .big,.scene text,.bsvg text{font-family:Nunito,system-ui,sans-serif,'Apple Color Emoji','Noto Color Emoji'}
+.cell.walled{border-radius:4px;box-shadow:0 0 0 1px #5f6873}
+.cell.walled::after{content:'';position:absolute;inset:0;border:3px solid #8f98a3;border-image:repeating-linear-gradient(90deg,#b3bac3 0 5px,#6f7883 5px 6px,#9aa3ad 6px 11px,#6f7883 11px 12px) 3;pointer-events:none;z-index:1}
+.lmglow{transform-origin:center;animation:lmg 2.2s ease-in-out infinite}
+.lmbob{transform-origin:center bottom;animation:lmb 2.2s ease-in-out infinite}
+.lmspark{transform-origin:center;animation:lms 1.6s ease-in-out infinite}.lmspark:nth-of-type(2n){animation-delay:.5s}
+@keyframes lmg{50%{opacity:.6;transform:scale(1.12)}}
+@keyframes lmb{50%{transform:translateY(-2px) scale(1.04)}}
+@keyframes lms{50%{opacity:.3;transform:scale(.6) rotate(30deg)}}
+.cell.pick{box-shadow:inset 0 0 0 3px #8b5cf6;animation:pickg 1s ease-in-out infinite alternate;cursor:pointer}
+@keyframes pickg{to{box-shadow:inset 0 0 0 3px #c4b5fd}}
+.cell.nopick{opacity:.4;filter:grayscale(.6)}
+.ptok.tele .tsvg{animation:tele .6s ease-in-out}
+@keyframes tele{0%{transform:scale(1)}40%{transform:scale(0) rotate(180deg);opacity:0}60%{transform:scale(0) rotate(180deg);opacity:0}100%{transform:scale(1)}}
+.code{font:600 44px/1 Fredoka,sans-serif;letter-spacing:6px;color:var(--sky);margin:4px 0 10px}
+.lob{list-style:none;padding:0;margin:0 0 6px;text-align:left}.lob li{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #e3eef6;font-weight:900}.lob li svg{width:34px}
+.inp{width:100%;min-height:48px;border-radius:12px;border:2px solid #cfe0ec;padding:0 12px;font:800 18px Nunito,sans-serif;color:var(--ink);text-align:center}
+.inp.code-in{letter-spacing:6px;text-transform:uppercase;font-size:24px}
+.onote{font-size:13px;opacity:.75;margin:8px 0 0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<div class="cloud" style="top:8%;animation-duration:70s;animation-delay:-20s"></div>
+<div class="cloud" style="top:38%;animation-duration:95s;animation-delay:-60s;transform:scale(.7)"></div>
+<div class="cloud" style="top:72%;animation-duration:80s;animation-delay:-5s"></div>
+<canvas id="conf"></canvas><div id="fx"></div>
+<div class="wrap">
+  <div>
+    <div class="top"><h1>Jorden Runt</h1>
+      <button class="btn" id="sfxBtn" aria-label="Ljudeffekter">🔊</button>
+      <button class="btn" id="musBtn" aria-label="Musik">🎵</button>
+      <button class="btn" id="rulesBtn">Regler</button><button class="btn" id="menuBtn">Meny</button></div>
+    <div class="evbar" id="evbar"></div>
+    <div class="stage" id="stage"><div class="board" id="board"></div></div>
+    <div class="viewbar"><button class="btn" id="rotL" aria-label="Vrid brädet åt vänster">↺</button><button class="btn" id="v3d" aria-label="3D-vy">3D</button><button class="btn" id="rotR" aria-label="Vrid brädet åt höger">↻</button><span>Dra åt sidan på brädet för att vrida det</span></div>
+  </div>
+  <div class="side">
+    <div class="panel"><h2>Spelare</h2><div class="pl" id="players"></div></div>
+    <div class="panel"><h2 id="mineH">Dina länder</h2><div class="chips" id="mine"></div></div>
+    <div class="panel"><h2>🎯 Hemligt uppdrag</h2><div id="mission" class="mis"></div></div>
+    <div class="panel"><h2>Händelser</h2><ul class="log" id="log"></ul>
+      <details class="dsd"><summary>🎲 Tärningsstatistik</summary><div id="dstat"></div></details></div>
+  </div>
+</div>
+
+<div class="ov" id="ovMenu"><div class="card">
+  <h1>Jorden Runt</h1>
+  <p>Res runt jorden, köp länder – från fattiga till superrika – och ta betalt när andra landar hos dig. Håll utkik efter bonusfrågor – rätt svar ger extra pengar!</p>
+  <div class="lbl">Spelare på den här mobilen</div>
+  <div class="seg" id="segH"><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button></div>
+  <div id="humans"></div>
+  <div class="lbl">Datorspelare</div>
+  <div class="seg" id="segAI"><button data-v="0">0</button><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button></div>
+  <div class="lbl">Svårighetsgrad</div>
+  <div class="seg" id="segDiff"><button data-v="easy">Lätt</button><button data-v="medium">Medel</button><button data-v="hard">Svår</button></div>
+  <p style="font-size:13px;margin:6px 0 0;text-align:left">Svårare nivå ger svårare frågor men större bonuspengar – och en smartare dator.</p>
+  <div class="lbl">Spellängd</div>
+  <div class="seg" id="segLen"><button data-v="8">Snabb</button><button data-v="20">20 rundor</button><button data-v="0">Tills en vinner</button></div>
+  <p style="font-size:13px;margin:6px 0 0;text-align:left">Snabbspel: 8 rundor, snabbare tempo och alla börjar med två länder.</p>
+  <button class="big" id="newBtn">Starta resan!</button>
+  <button class="big alt" id="contBtn" hidden>Fortsätt sparat spel</button>
+  <button class="big alt" id="onlineBtn" hidden>🌐 Spela online</button>
+  <button class="big alt" id="medalBtn">🏅 Medaljer</button>
+</div></div>
+
+<div class="ov" id="ovRules" hidden><div class="card">
+  <h2>Så spelar du</h2>
+  <details open><summary>Grunderna</summary><ul>
+  <li>Slå tärningarna och res medurs runt jorden. Passerar du Flygplatsen får du 200 kr.</li>
+  <li>Ibland när du landar på ett land dyker en <b>bonusfråga</b> upp. Du väljer själv om du vill svara. Fel svar kostar inget. Hur svåra frågorna är och hur mycket du kan vinna beror på svårighetsgraden: Lätt 50–150 kr, Medel 75–200 kr, Svår 100–300 kr. Tre rätt i rad ger extra bonus!</li>
+  <li>Ett ledigt land får du köpa. Fattiga länder är billiga, rika länder dyra – men de rika ger mycket mer betalt.</li>
+  <li>Äger du alla tre länder i en färg dubblas avgiften och du kan bygga hus (upp till 4) och sedan ett hotell. Tryck på ett land för att bygga.</li>
+  <li>Båda flyglinjerna ger högre avgift än en.</li>
+  <li><b>Landmärken:</b> när ett land har 4 hus kan du bygga landets landmärke, till exempel Eiffeltornet. Det ger allra mest betalt.</li>
+  <li><b>Auktion:</b> om den som landar på ett ledigt land inte köper det går det på auktion – alla får buda.</li>
+  <li><b>Bud:</b> tryck på någon annans land under din tur och lägg ett bud. Ägaren kan säga ja, nej eller begära mer. Datorn kan också lägga bud på dina länder!</li></ul></details>
+  <details><summary>Rutorna</summary><ul>
+  <li><b>Världshändelser:</b> varje ny runda händer något i världen – turistboom, flygstrejk, byggrea med mera.</li>
+  <li><b>Lyckohjulet:</b> passerar du Flygplatsen får du snurra hjulet. Pengar, extra slag, diplomatpass, sabotagekort – eller en ficktjuv!</li>
+  <li><b>Sabotagekort ⚡:</b> spela under din tur. Strejk stänger av avgiften i ett land i två rundor, tullkontroll tar 100 kr från en spelare.</li>
+  <li><b>Militär ⚔️:</b> varje land du äger ger styrka – rika länder mer än fattiga. En kasern 🪖 (kräver minst 2 hus i landet) ger +3. En gång per tur kan du betala 100 kr och anfalla ett hus hos någon annan. Båda slår en tärning och lägger till sin styrka – vinner du förstörs ett hus. En skyddsmur 🛡️ (kräver minst 4 hus) ger +3 i försvar och ett FN-kort 🇺🇳 stoppar ett anfall helt.</li>
+  <li><b>Fredsavtal 🤝:</b> föreslå fred i 3 rundor. Den som anfaller sin fredspartner bötar 200 kr.</li>
+  <li><b>Hemligt uppdrag 🎯:</b> alla får ett hemligt mål. Klarar du det får du 400 kr.</li>
+  <li><b>Medaljer:</b> klara uppdrag och lås upp nya figurer.</li>
+  <li><b>Vykort:</b> dra ett kort – tur eller otur.</li>
+  <li><b>🎰 Kasino:</b> satsa och slå en tärning – 4–6 dubblar, 1–3 förlorar.</li>
+  <li><b>🏝️ Skattön:</b> välj en av tre kistor – stor skatt, liten skatt eller en krabba.</li>
+  <li><b>🛒 Basar:</b> köp FN-kort, sabotagekort eller diplomatpass.</li>
+  <li><b>🚀 Rymdbasen:</b> betala 100 kr och teleportera dig till valfri ruta på hela brädet – men inte till ett land som har en mur 🛡️.</li>
+  <li><b>Flygskatt</b> och avgifter går till Semesterkassan. Landar du på <b>Semester</b> får du hela kassan.</li>
+  <li><b>Tappat passet:</b> du skickas till Passkontrollen. Ta dig loss med dubbel, 50 kr eller ett diplomatpass.</li>
+  <li>Dubbel ger ett slag till – men tre dubbla i rad skickar dig till Passkontrollen.</li>
+  <li>Saknar du pengar säljs hus och länder pantsätts automatiskt. Räcker det inte går du i konkurs.</li></ul></details>
+  <button class="big" id="rulesClose">Okej!</button>
+</div></div>
+
+<div class="ov" id="ovSheet" hidden><div class="card" id="sheet"></div></div>
+<div class="ov" id="ovQuiz" hidden><div class="card" id="quiz"></div></div>
+<div class="ov" id="ovWheel" hidden><div class="card" id="wheelCard"></div></div>
+<div class="ov" id="ovMedals" hidden><div class="card" id="medalCard"></div></div>
+<div id="toasts"></div>
+<div class="ov" id="ovBattle" hidden><div class="card" id="battleCard"></div></div>
+<div class="ov" id="ovAsk" hidden><div class="card" id="askCard"></div></div>
+<div class="ov" id="ovOnline" hidden><div class="card" id="onlineCard"></div></div>
+<div class="ov" id="ovPass" hidden><div class="card" id="passCard"></div></div>
+<div class="ov" id="ovEnd" hidden><div class="card" id="endCard"></div></div>
+
+<script>
+{
+const rnd01=(()=>{try{const b=new Uint32Array(64);let k=64;return()=>{if(k>=64){crypto.getRandomValues(b);k=0}return b[k++]/4294967296}}catch(e){return Math.random}})();
+const $=id=>document.getElementById(id);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const sleep=ms=>new Promise(r=>setTimeout(r,reduce?Math.min(ms,60):ms*(typeof S!=='undefined'&&S&&S.fast?.6:1)));
+const N=32;
+const GC={A:'#a9825a',B:'#4fa3d1',C:'#d9739f',D:'#ec9a4b',E:'#d95f5f',F:'#d9b23f'};
+const TIER={A:'Låginkomstland',B:'Lägre medelinkomst',C:'Övre medelinkomst',D:'Höginkomstland',E:'Mycket rikt land',F:'Bland världens rikaste'};
+const HC={A:50,B:50,C:100,D:100,E:150,F:200};
+const PC=['#ff5d5d','#22b07d','#8b5cf6','#3b82f6'];
+const MULT=[1,5,14,30,42,70];
+const QB=50,QCHANCE=.35,JAIL=8,FLY=[5,21];
+const DIFF={easy:{n:'Lätt',q:.4,res:[140,280],skip:.35,build:420,buildP:.45,bail:600,sell:1.1,block:1.2,offer:.15,bid:1.4,auc:.55,war:.12},medium:{n:'Medel',q:.65,res:[60,180],skip:0,build:160,buildP:.85,bail:350,sell:1.4,block:1.6,offer:.3,bid:1.6,auc:.9,war:.45},hard:{n:'Svår',q:.88,res:[10,90],skip:0,build:100,buildP:1,bail:150,sell:1.7,block:2.3,offer:.5,bid:1.9,auc:1.1,war:.8}};
+const D=()=>DIFF[S.diff]||DIFF.medium;
+const PERS={byggare:{n:'Byggare',buy:1,build:.6,war:.6,trade:.8,auc:1},krigare:{n:'Krigare',buy:1.1,build:1.2,war:2,trade:.7,auc:.9},handlare:{n:'Handlare',buy:.9,build:1,war:.7,trade:2.2,auc:1.2},
+ samlare:{n:'Samlare',buy:.55,build:1.1,war:.8,trade:1.3,auc:1.3},forsiktig:{n:'Försiktig',buy:1.6,build:1.4,war:.4,trade:.8,auc:.8},vild:{n:'Vildhjärna',buy:.5,build:.5,war:1.6,trade:1.5,auc:1.4}};
+const P=p=>PERS[p.pers]||{n:'',buy:1,build:1,war:1,trade:1,auc:1};
+const jit=(a=.3)=>1-a+rnd01()*2*a;
+const C=(n,g,p,f,c,lm,le)=>({t:'p',n,g,p,f,c,lm:{n:lm,e:le}});
+const SQ=[{t:'start',n:'Flyg\u00adplatsen',f:'✈️',s:'+200'},
+C('Madagas­kar','A',60,'🇲🇬','AF','Baobab-allén','🌳'),C('Uganda','A',60,'🇺🇬','AF','Gorillaskogen','🦍'),{t:'card',n:'Vykort',f:'💌'},C('Etiopien','A',80,'🇪🇹','AF','Lalibelas klippkyrkor','⛪'),{t:'fly',n:'Flyglinje syd',f:'🛫',p:200},{t:'treasure',n:'Skatt\u00adön',f:'🏝️'},C('Kenya','B',100,'🇰🇪','AF','Masai Mara','🦁'),
+{t:'jail',n:'Passkon­troll',f:'🛂'},C('Egypten','B',100,'🇪🇬','AF','Pyramiderna i Giza','🐪'),C('Indien','B',120,'🇮🇳','AS','Taj Mahal','🕌'),{t:'tax',n:'Flygskatt',f:'💸',a:100},C('Mexiko','C',140,'🇲🇽','AM','Chichén Itzá','🌵'),{t:'card',n:'Vykort',f:'💌'},{t:'casino',n:'Kasino',f:'🎰'},C('Brasi­lien','C',140,'🇧🇷','AM','Kristusstatyn','🕊️'),
+{t:'free',n:'Semester',f:'🏖️'},C('Kina','C',160,'🇨🇳','AS','Kinesiska muren','🐉'),C('Spanien','D',180,'🇪🇸','EU','Alhambra','🏰'),{t:'card',n:'Vykort',f:'💌'},C('Italien','D',180,'🇮🇹','EU','Colosseum','🏛️'),{t:'fly',n:'Flyglinje nord',f:'🛫',p:200},{t:'bazaar',n:'Basar',f:'🛒'},C('Kanada','D',200,'🇨🇦','AM','Niagarafallen','💦'),
+{t:'storm',n:'Tappat passet',f:'😱'},C('Frank­rike','E',220,'🇫🇷','EU','Eiffeltornet','🗼'),{t:'space',n:'Rymd\u00adbas',f:'🚀'},C('Japan','E',240,'🇯🇵','AS','Fuji','🗻'),C('Sverige','E',240,'🇸🇪','EU','Vasaskeppet','⛵'),C('USA','F',280,'🇺🇸','AM','Frihetsgudinnan','🗽'),C('Schweiz','F',300,'🇨🇭','EU','Matterhorn','🏔️'),C('Norge','F',320,'🇳🇴','EU','Preikestolen','⛰️')];
+const CONT={AF:'Afrika',AS:'Asien',EU:'Europa',AM:'Amerika'};
+const nm=i=>SQ[i].n.replace(/­/g,'');
+// frågor per land: [fråga, rätt, fel, fel, fel]
+const Q={
+'Madagaskar':[['Vad heter Madagaskars huvudstad?','Antananarivo','Nairobi','Dakar','Maputo'],['Vilka djur finns nästan bara på Madagaskar?','Lemurer','Kängurur','Pandor','Pingviner'],['I vilket hav ligger Madagaskar?','Indiska oceanen','Stilla havet','Atlanten','Medelhavet'],['Vilken världsdel ligger närmast Madagaskar?','Afrika','Australien','Sydamerika','Europa'],['Vilka träd med jättetjocka stammar är kända från Madagaskar?','Baobabträd','Granar','Palmer','Ekar']],
+'Uganda':[['Vad heter Ugandas huvudstad?','Kampala','Kairo','Lagos','Accra'],['Vilken stor sjö delar Uganda med Kenya och Tanzania?','Victoriasjön','Vänern','Bajkalsjön','Gardasjön'],['Vilka sällsynta apor lever i Ugandas bergsskogar?','Bergsgorillor','Orangutanger','Lemurer','Snöapor'],['Vilken stor flod har en av sina källor i Uganda?','Nilen','Amazonfloden','Mississippi','Donau'],['Vilken linje går genom Uganda?','Ekvatorn','Polcirkeln','Datumgränsen','Nollmeridianen']],
+'Etiopien':[['Vad heter Etiopiens huvudstad?','Addis Abeba','Nairobi','Khartoum','Kampala'],['Vilken dryck sägs komma från Etiopien?','Kaffe','Te','Kakao','Cola'],['Hur många månader har Etiopiens kalender?','13','12','10','14'],['Vad heter Etiopiens tunna, svampiga bröd?','Injera','Baguette','Tortilla','Naan'],['Etiopien är känt för sina snabba…?','Långdistanslöpare','Skidåkare','Simmare','Ishockeyspelare']],
+'Kenya':[['Vad heter Kenyas huvudstad?','Nairobi','Mombasa','Kampala','Dar es Salaam'],['Vilken linje går rakt genom Kenya?','Ekvatorn','Polcirkeln','Datumgränsen','Nollmeridianen'],['Vilket djur kan man se på safari i Kenya?','Elefant','Isbjörn','Känguru','Panda'],['Vilket språk talar många i Kenya, förutom engelska?','Swahili','Arabiska','Franska','Portugisiska'],['Vilket berömt naturreservat finns i Kenya?','Masai Mara','Yellowstone','Serengeti i Brasilien','Kruger i Norge']],
+'Egypten':[['Vad heter Egyptens huvudstad?','Kairo','Alexandria','Tunis','Bagdad'],['Vilken flod rinner genom Egypten?','Nilen','Amazonfloden','Donau','Mississippi'],['Vad byggde de gamla egyptierna som gravar åt faraonerna?','Pyramider','Slott','Pagoder','Fyrar'],['Vilket hav ligger norr om Egypten?','Medelhavet','Östersjön','Karibiska havet','Gula havet'],['Vad heter den berömda kanalen i Egypten?','Suezkanalen','Panamakanalen','Göta kanal','Kielkanalen']],
+'Indien':[['Vad heter Indiens huvudstad?','New Delhi','Mumbai','Kolkata','Karachi'],['Vilket berömt vitt marmorpalats finns i Indien?','Taj Mahal','Alhambra','Kreml','Louvren'],['Vilket är Indiens nationaldjur?','Tiger','Lejon','Elefant','Påfågel'],['Vilken bergskedja ligger i norra Indien?','Himalaya','Alperna','Anderna','Uralbergen'],['Vad kallas Indiens stora filmindustri?','Bollywood','Hollywood','Nollywood','Filmstaden']],
+'Mexiko':[['Vad heter Mexikos huvudstad?','Mexico City','Cancún','Lima','Bogotá'],['Vilket språk talar de flesta i Mexiko?','Spanska','Portugisiska','Engelska','Franska'],['Vilken maträtt kommer från Mexiko?','Tacos','Sushi','Pizza','Kebab'],['Vilket gammalt folk byggde pyramider i Mexiko?','Mayafolket','Vikingarna','Romarna','Inkafolket'],['Vilken hatt med brett brätte förknippas med Mexiko?','Sombrero','Basker','Cylinderhatt','Fez']],
+'Brasilien':[['Vad heter Brasiliens huvudstad?','Brasília','Rio de Janeiro','São Paulo','Buenos Aires'],['Vilket språk talar man i Brasilien?','Portugisiska','Spanska','Italienska','Engelska'],['Vilken enorm regnskog finns i Brasilien?','Amazonas','Sahara','Taiga','Borneo'],['Vilken stor fest firas i Rio de Janeiro varje år?','Karnevalen','Midsommar','Oktoberfest','Hanami'],['Vilken sport är Brasilien mest känt för?','Fotboll','Ishockey','Cricket','Curling']],
+'Kina':[['Vad heter Kinas huvudstad?','Peking','Shanghai','Tokyo','Seoul'],['Vilket djur från Kina äter nästan bara bambu?','Pandan','Koalan','Tigern','Kamelen'],['Vad heter Kinas valuta?','Yuan','Yen','Won','Rupie'],['Ungefär hur många människor bor i Kina?','1,4 miljarder','140 miljoner','14 miljoner','4 miljarder'],['Vilket jättelångt bygge finns i Kina?','Kinesiska muren','Eiffeltornet','Golden Gate','Akropolis']],
+'Spanien':[['Vad heter Spaniens huvudstad?','Madrid','Barcelona','Lissabon','Sevilla'],['Vilken dans kommer från Spanien?','Flamenco','Samba','Tango','Hambo'],['Vilken risrätt kommer från Spanien?','Paella','Risotto','Sushi','Biryani'],['Vilken ögrupp i Medelhavet tillhör Spanien?','Balearerna','Kreta','Sicilien','Korsika'],['Vilken berömd fotbollsklubb finns i Madrid?','Real Madrid','Juventus','Liverpool','Ajax']],
+'Italien':[['Vad heter Italiens huvudstad?','Rom','Milano','Venedig','Neapel'],['I vilken stad står det lutande tornet?','Pisa','Rom','Florens','Turin'],['Vilken stad är byggd på vatten med kanaler?','Venedig','Milano','Bologna','Palermo'],['Vilken maträtt kommer från Italien?','Pizza','Tacos','Paella','Sushi'],['Vilken aktiv vulkan finns på Sicilien?','Etna','Fuji','Hekla','Kilimanjaro']],
+'Kanada':[['Vad heter Kanadas huvudstad?','Ottawa','Toronto','Vancouver','Montreal'],['Vilket löv finns på Kanadas flagga?','Lönnlöv','Eklöv','Björklöv','Palmblad'],['Vilka två språk är officiella i Kanada?','Engelska och franska','Engelska och spanska','Franska och tyska','Bara engelska'],['Vilken vintersport älskar man mest i Kanada?','Ishockey','Curling','Skidskytte','Bandy'],['Vilka berömda vattenfall ligger vid gränsen mellan Kanada och USA?','Niagarafallen','Victoriafallen','Iguazúfallen','Trollhättefallen']],
+'Frankrike':[['Vad heter Frankrikes huvudstad?','Paris','Lyon','Bryssel','Marseille'],['Vilket känt torn står i Paris?','Eiffeltornet','Lutande tornet','Big Ben','CN Tower'],['Vilken stor cykeltävling körs i Frankrike varje sommar?','Tour de France','Giro d\'Italia','Vasaloppet','Paris–Dakar'],['I vilket museum i Paris hänger Mona Lisa?','Louvren','Prado','Moderna museet','British Museum'],['Vilket långt bröd är typiskt franskt?','Baguette','Tunnbröd','Naan','Tortilla']],
+'Japan':[['Vad heter Japans huvudstad?','Tokyo','Kyoto','Osaka','Peking'],['Vilket berömt berg finns i Japan?','Fuji','Everest','Kilimanjaro','Mont Blanc'],['Vad heter Japans valuta?','Yen','Yuan','Won','Baht'],['Vad heter maten med ris och rå fisk från Japan?','Sushi','Tacos','Paella','Kebab'],['Vad heter Japans supersnabba tåg?','Shinkansen','TGV','Pendolino','X2000']],
+'Sverige':[['Vad heter Sveriges huvudstad?','Stockholm','Göteborg','Uppsala','Oslo'],['Vilket pris delas ut i Stockholm varje år?','Nobelpriset','Oscarspriset','Grammisen','Polarpriset i Oslo'],['Vad heter Sveriges största sjö?','Vänern','Vättern','Mälaren','Siljan'],['Vilket möbelföretag kommer från Sverige?','IKEA','LEGO','Nokia','Nestlé'],['Vilken svensk popgrupp vann Eurovision 1974?','ABBA','Roxette','Ace of Base','Europe']],
+'USA':[['Vad heter USA:s huvudstad?','Washington D.C.','New York','Los Angeles','Chicago'],['Hur många stjärnor finns på USA:s flagga?','50','13','48','52'],['Vilken staty står i New Yorks hamn?','Frihetsgudinnan','Kristusstatyn','Den lilla sjöjungfrun','Manneken Pis'],['I vilken stad ligger Hollywood?','Los Angeles','New York','Miami','Chicago'],['Vilken enorm ravin finns i Arizona?','Grand Canyon','Fjällbacka klyfta','Sahara','Death Valley-fjorden']],
+'Schweiz':[['Vad heter Schweiz huvudstad?','Bern','Zürich','Genève','Wien'],['Vilken bergskedja finns i Schweiz?','Alperna','Anderna','Himalaya','Klippiga bergen'],['Schweiz är känt för klockor och…?','Choklad','Kaffe','Ris','Bananer'],['Hur många officiella språk har Schweiz?','4','1','2','7'],['Vilket är Schweiz mest kända spetsiga berg?','Matterhorn','Kebnekaise','Fuji','Etna']],
+'Norge':[['Vad heter Norges huvudstad?','Oslo','Bergen','Stockholm','Köpenhamn'],['Vad kallas Norges långa smala havsvikar?','Fjordar','Kanaler','Deltan','Laguner'],['Vad heter Norges valuta?','Norsk krona','Euro','Mark','Dollar'],['Vad kan man se dansa på himlen i norra Norge på vintern?','Norrsken','Regnbågar','Stjärnfall','Moln'],['I vilken vintersport har Norge vunnit flest OS-guld?','Längdskidor','Konståkning','Curling','Bob']]};
+// svårighetsnivå för befintliga frågor (e = lätt, m = medel), i samma ordning som i Q
+const QT={'Madagaskar':'memee','Uganda':'mmemm','Etiopien':'memme','Kenya':'mmeme','Egypten':'eeemm','Indien':'memee','Mexiko':'eeeme','Brasilien':'mmeee','Kina':'eemme','Spanien':'eeeme','Italien':'eeeem','Kanada':'memee','Frankrike':'eeeme','Japan':'eemem','Sverige':'eeeem','USA':'meeem','Schweiz':'meemm','Norge':'eemem'};
+// svåra frågor (bara på Svår)
+const QH={
+'Madagaskar':[['Vilket land var Madagaskar en koloni under?','Frankrike','Storbritannien','Portugal','Nederländerna'],['Vad heter Madagaskars valuta?','Ariary','Rand','Shilling','Birr'],['Vilket språk är officiellt på Madagaskar, förutom franska?','Malagassiska','Swahili','Arabiska','Portugisiska']],
+'Uganda':[['Vilken fågel finns på Ugandas flagga?','Kronad trana','Havsörn','Flamingo','Struts'],['Vad heter Ugandas valuta?','Ugandisk shilling','Rand','Naira','Birr'],['Från vilket land blev Uganda självständigt 1962?','Storbritannien','Frankrike','Belgien','Tyskland']],
+'Etiopien':[['Vad heter Etiopiens valuta?','Birr','Shilling','Rand','Dinar'],['Vad kallas skelettet av en tidig människoart som hittades i Etiopien 1974?','Lucy','Ötzi','Taungbarnet','Turkanapojken'],['Vilken skrift används för språket amhariska?','Ge\'ez-skrift','Latinsk skrift','Arabisk skrift','Kyrillisk skrift']],
+'Kenya':[['Vilket berg i Kenya är Afrikas näst högsta?','Mount Kenya','Kilimanjaro','Mount Elgon','Ruwenzori'],['Vilken är Kenyas största hamnstad?','Mombasa','Nairobi','Kisumu','Nakuru'],['Vilket år blev Kenya självständigt?','1963','1945','1975','1990']],
+'Egypten':[['Vad heter Egyptens valuta?','Egyptiskt pund','Dinar','Dirham','Lira'],['Vilken drottning var den sista faraon i det gamla Egypten?','Kleopatra','Nefertiti','Hatshepsut','Drottningen av Saba'],['Vilken sten hjälpte forskarna att tyda hieroglyferna?','Rosettestenen','Blarneystenen','Rökstenen','Kaaba']],
+'Indien':[['Vad heter Indiens valuta?','Rupie','Yuan','Taka','Dinar'],['Vilken flod är helig för hinduer?','Ganges','Mekong','Nilen','Jangtsekiang'],['Vem ledde Indiens fredliga kamp för självständighet?','Mahatma Gandhi','Nelson Mandela','Martin Luther King','Dalai Lama']],
+'Mexiko':[['Vad heter Mexikos valuta?','Mexikansk peso','Real','Dollar','Euro'],['Vilket folk byggde staden Tenochtitlan, där Mexico City ligger idag?','Aztekerna','Inkafolket','Mayafolket','Olmekerna'],['Vad heter den mexikanska högtiden då man hedrar de döda?','De dödas dag','Cinco de Mayo','Las Posadas','Karnevalen']],
+'Brasilien':[['Vad heter Brasiliens valuta?','Real','Peso','Escudo','Dollar'],['Från vilket land blev Brasilien självständigt?','Portugal','Spanien','Frankrike','Nederländerna'],['Hur många gånger har Brasilien vunnit fotbolls-VM för herrar?','5','3','4','6']],
+'Kina':[['Vilken är Kinas längsta flod?','Jangtsekiang','Gula floden','Mekong','Amur'],['Vilket år hölls sommar-OS i Peking?','2008','2000','2004','2012'],['Vilken uppfinning kommer från Kina?','Papperet','Telefonen','Glödlampan','Ångmaskinen']],
+'Spanien':[['Vem ritade kyrkan Sagrada Família i Barcelona?','Antoni Gaudí','Pablo Picasso','Salvador Dalí','Le Corbusier'],['Vilket språk talas i Katalonien förutom spanska?','Katalanska','Baskiska','Portugisiska','Occitanska'],['Vad heter Spaniens högsta berg, som ligger på Teneriffa?','Teide','Mulhacén','Aneto','Montserrat']],
+'Italien':[['Vilken liten stat ligger helt inne i Rom?','Vatikanstaten','San Marino','Monaco','Andorra'],['Vem målade taket i Sixtinska kapellet?','Michelangelo','Leonardo da Vinci','Rafael','Botticelli'],['Vilken stad begravdes när vulkanen Vesuvius fick utbrott år 79?','Pompeji','Neapel','Verona','Pisa']],
+'Kanada':[['Vilken provins i Kanada har franska som enda officiella språk?','Québec','Ontario','Alberta','Manitoba'],['Vad heter Kanadas högsta berg?','Mount Logan','Mount Robson','Denali','Mount Elbrus'],['Vilket hav ligger norr om Kanada?','Norra ishavet','Stilla havet','Atlanten','Indiska oceanen']],
+'Frankrike':[['Vilken fransk kejsare förlorade slaget vid Waterloo?','Napoleon','Ludvig XIV','Karl den store','Ludvig XVI'],['Vilken flod rinner genom Paris?','Seine','Loire','Rhône','Rhen'],['Vilket år började den franska revolutionen?','1789','1492','1815','1914']],
+'Japan':[['Vilken stad var Japans huvudstad i över tusen år och har tusentals tempel?','Kyoto','Osaka','Nagoya','Sapporo'],['Vad heter den japanska konsten att vika papper?','Origami','Ikebana','Kabuki','Haiku'],['Vad heter Japans största ö?','Honshu','Hokkaido','Kyushu','Shikoku']],
+'Sverige':[['Vilket år blev Sverige medlem i EU?','1995','1972','1986','2004'],['Vad heter Sveriges högsta berg?','Kebnekaise','Sarek','Åreskutan','Helagsfjället'],['Vilken svensk uppfann dynamiten?','Alfred Nobel','Anders Celsius','Carl von Linné','Gustaf de Laval']],
+'USA':[['Vem var USA:s första president?','George Washington','Abraham Lincoln','Thomas Jefferson','John Adams'],['Vilken är USA:s största delstat till ytan?','Alaska','Texas','Kalifornien','Montana'],['Vilket år landade de första människorna på månen?','1969','1957','1961','1972']],
+'Schweiz':[['Vilken stor hjälporganisation grundades i Genève?','Röda korset','NATO','OPEC','Världsbanken'],['Vad heter Schweiz valuta?','Schweizisk franc','Euro','Krona','Schilling'],['Vilket forskningscenter med en jättelik partikelaccelerator ligger vid Genève?','CERN','NASA','ESA','MIT']],
+'Norge':[['Vem kom först fram till Sydpolen 1911?','Roald Amundsen','Robert Scott','Fridtjof Nansen','Ernest Shackleton'],['Vilket datum är Norges nationaldag?','17 maj','6 juni','1 maj','24 juni'],['Vilken naturresurs har gjort Norge till ett rikt land?','Olja och gas','Guld','Diamanter','Kaffe']]};
+const MM=()=>({easy:1,medium:1.5,hard:2}[S.diff]||1.5);
+const DNAME={easy:'Lätt',medium:'Medel',hard:'Svår'};
+function qPool(c){const base=Q[c].map((q,x)=>({q,t:(QT[c]||'mmmmm')[x]})),d=S.diff||'medium';
+  if(d==='easy'){const e=base.filter(o=>o.t==='e');return e.length>=3?e:base}if(d==='hard')return base.filter(o=>o.t==='m').concat((QH[c]||[]).map(q=>({q,t:'h'})));return base}
+
+
+/* ---- figurer ---- */
+const CH=[{id:'katt',n:'Katten'},{id:'robot',n:'Roboten'},{id:'dino',n:'Dinon'},{id:'pilot',n:'Piloten'},{id:'astro',n:'Astronauten'},{id:'pirat',n:'Piraten'},{id:'pingvin',n:'Pingvinen',need:1},{id:'uggla',n:'Ugglan',need:2},{id:'drake',n:'Draken',need:3},{id:'ninja',n:'Ninjan',need:5},{id:'spoke',n:'Spöket',need:6},{id:'enhorning',n:'Enhörningen',need:8},{id:'hund',n:'Hunden',need:9},{id:'panda',n:'Pandan',need:11},{id:'kung',n:'Kungen',need:14},{id:'alien',n:'Rymdvarelsen',need:18}];
+function charSVG(id,col,cls='tok'){
+  const eyes=(y=17)=>`<circle cx="16" cy="${y}" r="2.8" fill="#fff"/><circle cx="24" cy="${y}" r="2.8" fill="#fff"/><circle cx="16.6" cy="${y+.4}" r="1.5" fill="#222"/><circle cx="24.6" cy="${y+.4}" r="1.5" fill="#222"/>`;
+  const smile=(y=22)=>`<path d="M16 ${y}q4 3.5 8 0" stroke="#222" stroke-width="1.6" fill="none" stroke-linecap="round"/>`;
+  const body=`<ellipse cx="20" cy="42" rx="12" ry="2.6" fill="rgba(0,0,0,.22)"/><path d="M9 41q0-15 11-15t11 15z" fill="${col}" stroke="rgba(0,0,0,.25)" stroke-width="1.2"/><path d="M14 30q6-3 12 0" stroke="rgba(255,255,255,.5)" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+  const skin='#f6c9a0';let head='';
+  if(id==='katt')head=`<path d="M10 13L11 2l7 6zM30 13L29 2l-7 6z" fill="#f2a65a" stroke="#c97a35"/><circle cx="20" cy="17" r="10.5" fill="#f2a65a" stroke="#c97a35"/>${eyes()}<path d="M19 20.5h2l-1 1.3z" fill="#e86b8a"/>${smile(22.5)}<path d="M8 19h6M8 22l6-1M32 19h-6M32 22l-6-1" stroke="#7a4a20" stroke-width=".9"/>`;
+  else if(id==='robot')head=`<path d="M20 6V2" stroke="#6b7a8c" stroke-width="2"/><circle cx="20" cy="2.2" r="2.2" fill="${col}"/><rect x="9" y="6" width="22" height="20" rx="5" fill="#cfd9e5" stroke="#6b7a8c" stroke-width="1.4"/><rect x="12" y="12" width="16" height="7" rx="3.5" fill="#23304a"/><circle cx="16.5" cy="15.5" r="2" fill="#5ff2ff"/><circle cx="23.5" cy="15.5" r="2" fill="#5ff2ff"/><path d="M15 22.5h10" stroke="#6b7a8c" stroke-width="1.6" stroke-dasharray="2 1.4"/>`;
+  else if(id==='dino')head=`<path d="M12 9l2-6 3 5 3-6 3 6 3-5 2 6z" fill="${col}"/><ellipse cx="20" cy="17" rx="11.5" ry="10" fill="#7ed957" stroke="#3f9b2a"/>${eyes(15)}<path d="M13 21q7 5 14 0" stroke="#222" stroke-width="1.6" fill="#fff" stroke-linejoin="round"/><circle cx="12" cy="18" r="1" fill="#3f9b2a"/>`;
+  else if(id==='pilot')head=`<circle cx="20" cy="18" r="10" fill="${skin}" stroke="#c99a70"/>${eyes(18)}${smile(23)}<path d="M9 14q11-12 22 0z" fill="#5b3a1e"/><path d="M8 14h24" stroke="#3a2412" stroke-width="2.2" stroke-linecap="round"/><circle cx="15" cy="10.5" r="2.6" fill="#9be7ff" stroke="#3a2412"/><circle cx="25" cy="10.5" r="2.6" fill="#9be7ff" stroke="#3a2412"/>`;
+  else if(id==='astro')head=`<circle cx="20" cy="16" r="12" fill="#f4f7fb" stroke="#9aa7b5" stroke-width="1.4"/><rect x="11" y="10" width="18" height="12" rx="6" fill="#2b3a67"/><path d="M14 13q2-2 5-2" stroke="#9be7ff" stroke-width="1.8" stroke-linecap="round" fill="none"/><circle cx="17" cy="17" r="1.5" fill="#fff"/><circle cx="23" cy="17" r="1.5" fill="#fff"/><circle cx="8" cy="17" r="2" fill="${col}"/>`;
+  else if(id==='pingvin')head=`<circle cx="20" cy="17" r="11" fill="#1f2937"/><ellipse cx="20" cy="19" rx="7.5" ry="7" fill="#fff"/>${eyes(16)}<path d="M17.5 20.5h5l-2.5 3z" fill="#ff9f1c"/><circle cx="14" cy="21" r="1.4" fill="#ffc2d1"/><circle cx="26" cy="21" r="1.4" fill="#ffc2d1"/>`;
+  else if(id==='uggla')head=`<path d="M9 10l2-7 5 6zM31 10l-2-7-5 6z" fill="#8a5a33"/><circle cx="20" cy="17" r="11" fill="#a8743f" stroke="#6e4522"/><circle cx="15.5" cy="16" r="4.6" fill="#ffb347"/><circle cx="24.5" cy="16" r="4.6" fill="#ffb347"/><circle cx="15.5" cy="16" r="3" fill="#fff"/><circle cx="24.5" cy="16" r="3" fill="#fff"/><circle cx="16" cy="16.4" r="1.7" fill="#222"/><circle cx="25" cy="16.4" r="1.7" fill="#222"/><path d="M18.5 20h3l-1.5 3z" fill="#ffcf3a"/><path d="M13 24q7 3 14 0" stroke="#e7c9a0" stroke-width="1.4" fill="none"/>`;
+  else if(id==='ninja')head=`<circle cx="20" cy="17" r="10.5" fill="#2b2f3a"/><rect x="10" y="13" width="20" height="7" rx="3.5" fill="#f6c9a0"/><circle cx="16" cy="16.5" r="1.7" fill="#222"/><circle cx="24" cy="16.5" r="1.7" fill="#222"/><path d="M13 14.5l5 1M27 14.5l-5 1" stroke="#222" stroke-width="1.2"/><path d="M10 10h20" stroke="${col}" stroke-width="2.6"/><path d="M30 10l6-3M30 10l6 2" stroke="${col}" stroke-width="2" stroke-linecap="round"/>`;
+  else if(id==='enhorning')head=`<path d="M20 7l-2.4-7h4.8z" fill="#ffd24d" stroke="#d9a400" stroke-width=".8"/><path d="M18.6 3.5h2.8M18.2 5.2h3.6" stroke="#d9a400" stroke-width=".8"/><circle cx="20" cy="17" r="10.5" fill="#fff" stroke="#d8dbe8"/><path d="M10 13q-4 6 0 12q2-5 2-9zM12 9q4-4 10-2q-6 1-9 6z" fill="#ff8fc7"/><path d="M28 8q5 2 4 8q-2-4-6-5z" fill="#b48cff"/>${eyes(16.5)}<circle cx="14.5" cy="21" r="1.5" fill="#ffc2d1"/><circle cx="25.5" cy="21" r="1.5" fill="#ffc2d1"/>${smile(22)}`;
+  else if(id==='panda')head=`<circle cx="11.5" cy="8.5" r="4" fill="#222"/><circle cx="28.5" cy="8.5" r="4" fill="#222"/><circle cx="20" cy="17" r="11" fill="#fff" stroke="#d8dbe8"/><ellipse cx="15.5" cy="16.5" rx="3.6" ry="4.4" fill="#222" transform="rotate(-20 15.5 16.5)"/><ellipse cx="24.5" cy="16.5" rx="3.6" ry="4.4" fill="#222" transform="rotate(20 24.5 16.5)"/><circle cx="15.8" cy="16" r="1.3" fill="#fff"/><circle cx="24.2" cy="16" r="1.3" fill="#fff"/><ellipse cx="20" cy="21" rx="1.8" ry="1.2" fill="#222"/>${smile(23)}`;
+  else if(id==='kung')head=`<circle cx="20" cy="18" r="10" fill="#f6c9a0" stroke="#c99a70"/>${eyes(18)}${smile(23)}<path d="M10 12l2-9 4 5 4-6 4 6 4-5 2 9z" fill="#ffcf3a" stroke="#c99400"/><circle cx="20" cy="9" r="1.6" fill="#e5484d"/><circle cx="14" cy="10" r="1.2" fill="#3b82f6"/><circle cx="26" cy="10" r="1.2" fill="#22b07d"/><path d="M12 25q8 6 16 0" stroke="#a66b2b" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
+  else if(id==='alien')head=`<path d="M14 8l-4-6M26 8l4-6" stroke="#5fd16a" stroke-width="1.6"/><circle cx="10" cy="2" r="2" fill="${col}"/><circle cx="30" cy="2" r="2" fill="${col}"/><ellipse cx="20" cy="17" rx="12" ry="11" fill="#7ee08a" stroke="#3aa54a"/><ellipse cx="14.5" cy="16" rx="4" ry="5.2" fill="#111" transform="rotate(-25 14.5 16)"/><ellipse cx="25.5" cy="16" rx="4" ry="5.2" fill="#111" transform="rotate(25 25.5 16)"/><circle cx="13.5" cy="14.5" r="1.2" fill="#fff"/><circle cx="24.5" cy="14.5" r="1.2" fill="#fff"/><path d="M17 23q3 2 6 0" stroke="#1f5f2a" stroke-width="1.4" fill="none"/>`;
+  else if(id==='drake')head=`<path d="M6 30q-6-10 2-14l5 9zM34 30q6-10-2-14l-5 9z" fill="#ffb02e" stroke="#c77c00"/><path d="M12 9l-3-7 7 5zM28 9l3-7-7 5z" fill="#ffe08a" stroke="#c9a000"/><ellipse cx="20" cy="17" rx="11.5" ry="10" fill="#e8574d" stroke="#a8322b"/>${eyes(15)}<ellipse cx="20" cy="22" rx="6" ry="3.4" fill="#f38a7f"/><circle cx="18" cy="21.5" r=".9" fill="#7a1f19"/><circle cx="22" cy="21.5" r=".9" fill="#7a1f19"/><path d="M15 25q5 2 10 0" stroke="#7a1f19" stroke-width="1.3" fill="none"/>`;
+  else if(id==='spoke')head=`<path d="M8 22q0-16 12-16t12 16v6l-3-2-3 2-3-2-3 2-3-2-3 2-3-2-3 2z" fill="#f7fbff" stroke="#b9c7d6" stroke-width="1.2"/><ellipse cx="16" cy="16" rx="2.4" ry="3.4" fill="#23304a"/><ellipse cx="24" cy="16" rx="2.4" ry="3.4" fill="#23304a"/><circle cx="16.7" cy="15" r=".9" fill="#fff"/><circle cx="24.7" cy="15" r=".9" fill="#fff"/><ellipse cx="20" cy="22" rx="2" ry="2.6" fill="#23304a"/><circle cx="12" cy="20" r="1.6" fill="#ffc2d1"/><circle cx="28" cy="20" r="1.6" fill="#ffc2d1"/>`;
+  else if(id==='hund')head=`<circle cx="20" cy="17" r="10.5" fill="#d9a066" stroke="#9c6b3a"/><path d="M10 9q-6 2-4 13 4 1 6-3zM30 9q6 2 4 13-4 1-6-3z" fill="#7a4a24"/>${eyes(15.5)}<ellipse cx="20" cy="21" rx="5" ry="3.6" fill="#f3d3ad"/><ellipse cx="20" cy="19.6" rx="2.2" ry="1.5" fill="#222"/><path d="M18.5 23.5q1.5 3.5 3 0z" fill="#ff7a90"/>`;
+  else head=`<circle cx="20" cy="18" r="10" fill="${skin}" stroke="#c99a70"/><circle cx="16" cy="18" r="2.8" fill="#fff"/><circle cx="16.6" cy="18.4" r="1.5" fill="#222"/><path d="M21 15.5h6v5h-6z" fill="#111"/><path d="M10 14l11 2M27 16l4-2" stroke="#111"/>${smile(23)}<path d="M7 12q13-14 26 0q-13-4-26 0z" fill="#1e1e2a"/><circle cx="20" cy="8" r="1.6" fill="#fff"/>`;
+  return `<svg class="${cls}" viewBox="0 0 40 45" aria-hidden="true">${body}${head}</svg>`}
+
+/* ---- ljud ---- */
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+let AC=null,master=null,sfxOn=store.get('jr_sfx')??true,musOn=store.get('jr_mus')??true;
+function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=.9;master.connect(AC.destination)}catch(e){AC=null}}
+  if(AC&&AC.state==='suspended')AC.resume().catch(()=>{});return AC}
+function note(f,dur,type,vol,when=0,slide=0){const a=AC;if(!a)return;const t=a.currentTime+when,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t);
+  if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+dur);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g).connect(master);o.start(t);o.stop(t+dur+.05)}
+function rattle(when){const a=AC;if(!a)return;const len=a.sampleRate*.04,b=a.createBuffer(1,len,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<len;i++)d[i]=(rnd01()*2-1)*(1-i/len);
+  const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=b;f.type='bandpass';f.frequency.value=2200+rnd01()*1500;g.gain.value=.5;s.connect(f).connect(g).connect(master);s.start(a.currentTime+when)}
+const mid=m=>440*2**((m-69)/12);
+const SFX={dice(){[79,76,74,72,76,74,72].forEach((m,i)=>note(mid(m),.12,'sine',.07-i*.006,i*.07))},settle(){[72,76,79].forEach((m,i)=>note(mid(m),.45,'sine',.06,i*.03))},step(k){note(mid(72+(k%5)*2),.1,'triangle',.18,0,mid(79+(k%5)*2))},
+  buy(){note(988,.09,'square',.07);note(1319,.35,'square',.07,.09)},right(){[72,76,79,84].forEach((m,i)=>note(mid(m),.18,'triangle',.18,i*.08))},
+  wrong(){note(330,.18,'sawtooth',.07,0,300);note(262,.35,'sawtooth',.07,.18,180)},pay(){note(392,.12,'square',.05);note(262,.2,'square',.05,.1)},
+  start(){[67,72,76,79,76,79,84].forEach((m,i)=>note(mid(m),.14,'square',.06,i*.09))},card(){note(mid(84),.08,'sine',.15);note(mid(91),.25,'sine',.12,.08)},
+  jail(){[67,66,65,64].forEach((m,i)=>note(mid(m),.25,'sawtooth',.05,i*.22))},win(){[72,72,72,76,79,76,79,84].forEach((m,i)=>note(mid(m),.2,'square',.07,i*.12))},
+  tap(){note(880,.05,'triangle',.08)},boom(){note(140,.5,'sawtooth',.1,0,45);rattle(0);rattle(.05);rattle(.1)},rumble(){for(let t=0;t<6;t++)note(55+t*3,.22,'square',.035,t*.2)},shot(){note(320,.15,'square',.08,0,90);rattle(0)}};
+function sfx(k,a){if(typeof fxPush==='function')fxPush('s',k,a);if(sfxOn&&ac())SFX[k](a)}
+/* lugn, harmonisk musik: mjuka ackord C–Am–F–G, sinusbas och en slumpad pentatonisk melodi som andas */
+const CHORDS=[[48,60,64,67],[45,57,60,64],[41,57,60,65],[43,59,62,67]];
+const SCALE=[67,69,72,74,76,79,81,84];
+let musTimer=null,mBeat=0,mNext=0,musBus=null,mIdx=3;
+function musOut(){if(!musBus){musBus=AC.createGain();musBus.gain.value=.8;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1800;musBus.connect(lp).connect(master)}return musBus}
+function soft(f,t,dur,vol,type='sine',att=.02,rel=.6){const a=AC,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=f;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+att);g.gain.setValueAtTime(vol,t+Math.max(att,dur-rel*.3));g.gain.linearRampToValueAtTime(0,t+dur+rel);
+  o.connect(g).connect(musOut());o.start(t);o.stop(t+dur+rel+.05)}
+function musPlay(){if(!musOn||musTimer||!ac())return;mNext=AC.currentTime+.1;mBeat=0;
+  const BEAT=60/84;
+  musTimer=setInterval(()=>{if(document.hidden)return;while(mNext<AC.currentTime+.4){const t=mNext,bar=Math.floor(mBeat/4),b=mBeat%4,ch=CHORDS[bar%4];
+    if(b===0){// mjuk ackordmatta över hela takten
+      ch.slice(1).forEach(m=>soft(mid(m),t,BEAT*4,.016,'sine',.7,1.2));soft(mid(ch[0]-12),t,BEAT*1.6,.05,'sine',.02,.8)}
+    if(b===2)soft(mid(ch[0]-12),t,BEAT*1.4,.035,'sine',.02,.7);
+    const phrase=bar%8;const rest=phrase===3||phrase===7;// var fjärde takt vilar melodin
+    if(!rest)for(const half of [0,.5]){const p=half?.3:(b===0?.85:.55);if(rnd01()<p){
+      if(b===0&&!half){const tones=SCALE.filter(m=>ch.slice(1).some(c=>(m-c)%12===0));mIdx=SCALE.indexOf(tones[Math.floor(rnd01()*tones.length)])}
+      else mIdx=Math.max(0,Math.min(SCALE.length-1,mIdx+[-1,-1,1,1,2,-2,0][Math.floor(rnd01()*7)]));
+      soft(mid(SCALE[mIdx]),t+half*BEAT,BEAT*(half?.45:.8),.028,'triangle',.015,.5)}}
+    mNext+=BEAT;mBeat++}},100)}
+function musStop(){clearInterval(musTimer);musTimer=null}
+function paintAudio(){$('sfxBtn').setAttribute('aria-pressed',sfxOn);$('musBtn').setAttribute('aria-pressed',musOn)}
+$('sfxBtn').onclick=()=>{sfxOn=!sfxOn;store.set('jr_sfx',sfxOn);paintAudio();sfx('tap')};
+$('musBtn').onclick=()=>{musOn=!musOn;store.set('jr_mus',musOn);paintAudio();musOn?musPlay():musStop()};
+document.addEventListener('pointerdown',()=>{ac();musPlay()},{passive:true});
+
+/* ---- konfetti & flytande pengar ---- */
+const cf=$('conf'),cx=cf.getContext('2d');let parts=[],cfRun=false;
+function confetti(x=innerWidth/2,y=innerHeight/2,n=60){if(reduce)return;const cols=['#ff5a4e','#ffd66b','#2bb673','#36b3e6','#7a5af5','#ec5f9f'];
+  for(let i=0;i<n;i++){const a=rnd01()*Math.PI*2,v=4+rnd01()*7;parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-5,r:rnd01()*6.28,vr:(rnd01()-.5)*.4,c:cols[i%cols.length],l:90})}
+  if(!cfRun){cfRun=true;requestAnimationFrame(cfTick)}}
+function cfTick(){const d=Math.min(devicePixelRatio||1,2);if(cf.width!==innerWidth*d){cf.width=innerWidth*d;cf.height=innerHeight*d}
+  cx.setTransform(d,0,0,d,0,0);cx.clearRect(0,0,innerWidth,innerHeight);
+  for(const p of parts){p.vy+=.25;p.vx*=.98;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;p.l--;cx.save();cx.translate(p.x,p.y);cx.rotate(p.r);cx.globalAlpha=Math.min(1,p.l/30);cx.fillStyle=p.c;cx.fillRect(-4,-2.5,8,5);cx.restore()}
+  parts=parts.filter(p=>p.l>0&&p.y<innerHeight+20);if(parts.length)requestAnimationFrame(cfTick);else{cfRun=false;cx.clearRect(0,0,innerWidth,innerHeight)}}
+function floatAt(el,txt,col){if(!el)return;const r=el.getBoundingClientRect(),s=document.createElement('div');s.className='float';s.textContent=txt;s.style.color=col;
+  s.style.left=(r.left+r.width/2-24)+'px';s.style.top=(r.top+4)+'px';$('fx').appendChild(s);setTimeout(()=>s.remove(),1500)}
+
+/* ---- spelregler ---- */
+const rc=i=>i<=8?[9,9-i]:i<=16?[9-(i-8),1]:i<=24?[1,1+(i-16)]:[1+(i-24),9];
+const r6=()=>1+Math.floor(rnd01()*6);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd01()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+let S=null,busy=false,aiRunning=false,rolling=false,moving=-1,lastMoney=[];
+const curP=()=>S.players[S.cur];
+const idx=p=>S.players.indexOf(p);
+const solo=()=>S.players.filter(q=>!q.ai).length===1;
+const obj=k=>!S.players[k].ai&&solo()?'dig':S.players[k].name;
+const viewer=()=>{if(ONLINE){const m=mySeat();if(m>=0)return m}if(!curP().ai&&!isRemote(S.cur))return S.cur;const h=S.players.findIndex(q=>!q.ai&&!q.out);return h<0?S.players.findIndex(q=>!q.ai):h};
+const groupIdx=g=>SQ.map((s,i)=>s.g===g?i:-1).filter(i=>i>=0);
+const fullGroup=(g,o)=>groupIdx(g).every(i=>S.own[i]===o);
+const log=m=>{S.log.unshift(m);S.log.length=Math.min(S.log.length,30)};
+
+function rent(i){const sq=SQ[i],o=S.own[i];
+  if(sq.t==='fly')return FLY.filter(j=>S.own[j]===o).length===2?75:25;
+  const base=Math.round(sq.p/10),lv=S.h[i];let r=lv?base*MULT[lv]:base*(fullGroup(sq.g,o)?2:1);if(S.ev&&S.ev.id==='boom'&&S.ev.i===i)r*=2;return r}
+function canBuild(i){const sq=SQ[i],k=S.own[i];if(sq.t!=='p'||k<0||!fullGroup(sq.g,k))return false;const g=groupIdx(sq.g);
+  return !g.some(j=>S.mort[j])&&S.h[i]<5&&S.h[i]<=Math.min(...g.map(j=>S.h[j]))}
+function canSell(i){const sq=SQ[i];return sq.t==='p'&&S.h[i]>0&&S.h[i]>=Math.max(...groupIdx(sq.g).map(j=>S.h[j]))}
+function canMort(i){const sq=SQ[i];return !S.mort[i]&&(sq.t==='fly'||groupIdx(sq.g).every(j=>!S.h[j]))}
+const worth=k=>{const p=S.players[k];let w=p.money;S.own.forEach((o,i)=>{if(o===k)w+=(S.mort[i]?SQ[i].p/2:SQ[i].p)+(S.h[i]?S.h[i]*HC[SQ[i].g]:0)});return w};
+const COUNTRIES=SQ.map((s,i)=>s.t==='p'?i:-1).filter(i=>i>=0);
+const rnd=a=>a[Math.floor(rnd01()*a.length)];
+const alive=()=>S.players.filter(q=>!q.out);
+const hcost=i=>Math.round(HC[SQ[i].g]*(S.ev&&S.ev.id==='sale'?.5:1));
+function toast(t,quiet){if(!quiet&&typeof fxPush==='function')fxPush('t',t);const el=document.createElement('div');el.className='toast';el.innerHTML=t;$('toasts').appendChild(el);setTimeout(()=>el.classList.add('out'),3200);setTimeout(()=>el.remove(),3700)}
+/* -- världshändelser -- */
+const EVENTS={
+ boom:()=>{const i=rnd(COUNTRIES);return{i,x:`Turistboom i ${SQ[i].f} ${nm(i)}! Dubbel avgift där den här rundan.`}},
+ strike:()=>({x:'✈️ Flygstrejk! Flyglinjerna tar ingen avgift den här rundan.'}),
+ taxfree:()=>({x:'💸 Skattefri runda! Ingen flygskatt den här rundan.'}),
+ wind:()=>({x:'🌬️ Medvind! Passerar du Flygplatsen får du 300 kr den här rundan.'}),
+ sale:()=>({x:'🏗️ Byggrea! Hus och landmärken kostar halva priset den här rundan.'}),
+ carnival:()=>{alive().forEach(q=>q.money+=50);return{x:'🎉 Världsfest! Alla spelare får 50 kr.'}},
+ olympics:()=>{const i=rnd(COUNTRIES),o=S.own[i];if(o>=0&&!S.players[o].out){S.players[o].money+=100;return{i,x:`🏅 OS i ${SQ[i].f} ${nm(i)}! ${S.players[o].name} som äger landet får 100 kr.`}}return{i,x:`🏅 OS i ${SQ[i].f} ${nm(i)}! Ingen äger landet än – köp det och tjäna på turisterna!`}},
+ robin:()=>{const a=alive();if(a.length<2)return{x:'Lugnt i världen den här rundan.'};const rich=a.reduce((x,y)=>x.money>y.money?x:y),poor=a.reduce((x,y)=>x.money<y.money?x:y);const amt=Math.min(100,rich.money);rich.money-=amt;poor.money+=amt;return{x:`🤝 Världen hjälps åt! ${rich.name} ger ${amt} kr till ${poor.name}.`}},
+ hurricane:()=>{alive().forEach(q=>pay(q,30,null,true));return{x:'🌀 Orkansäsong! Alla betalar 30 kr till Semesterkassan.'}}};
+function newEvent(){S.evHist=S.evHist||[];const id=rnd(Object.keys(EVENTS).filter(x=>!S.evHist.includes(x)));S.evHist.push(id);if(S.evHist.length>2)S.evHist.shift();const e=EVENTS[id]();S.ev={id,i:e.i??-1,x:e.x};log(`🌍 ${e.x}`);toast(`🌍 <b>Runda ${S.round}:</b> ${e.x}`);sfx('card')}
+/* -- lyckohjul -- */
+const WH=[['💵','+100',p=>{p.money+=100},'får 100 kr'],['🇺🇳','FN-kort',p=>{p.un=(p.un||0)+1},'får ett FN-kort som stoppar ett anfall'],['🎲','Extra slag',p=>{p.extra=true},'får ett extra tärningsslag'],['💵','+200',p=>{p.money+=200},'får 200 kr'],
+ ['🛂','Fripass',p=>{p.free++},'får ett diplomatpass'],['⚡','Sabotage',p=>{p.atk=(p.atk||0)+1},'får ett sabotagekort'],['🦹','Ficktjuv',p=>{pay(p,100,null,true)},'blir rånad av en ficktjuv: −100 kr'],['💰','Jackpot',p=>{p.money+=300},'vinner JACKPOTTEN: 300 kr']];
+const WCOL=['#ffd66b','#7fd3ff','#ffb3c7','#9be7a8','#ffd66b','#c7b5ff','#ff9a8a','#ffcf3a'];
+function wheelSVG(){let g='';for(let k=0;k<8;k++){const a0=(k*45-22.5-90)*Math.PI/180,a1=(k*45+22.5-90)*Math.PI/180;
+  g+=`<path d="M100 100L${100+96*Math.cos(a0)} ${100+96*Math.sin(a0)}A96 96 0 0 1 ${100+96*Math.cos(a1)} ${100+96*Math.sin(a1)}z" fill="${WCOL[k]}" stroke="#fff" stroke-width="2"/>
+  <g transform="rotate(${k*45} 100 100)"><text x="100" y="30" text-anchor="middle" font-size="17">${WH[k][0]}</text><text x="100" y="62" text-anchor="middle" dominant-baseline="middle" transform="rotate(90 100 62)" font-size="${WH[k][1].length>7?9:11}" font-weight="900" fill="#1d2a44" font-family="Nunito,sans-serif">${WH[k][1]}</text></g>`}
+  return `<svg class="wheel" viewBox="0 0 200 200">${g}<circle cx="100" cy="100" r="14" fill="#fff" stroke="#23304a" stroke-width="3"/></svg>`}
+async function wheelUI(sp){const r=sp.r;$('wheelCard').innerHTML=`<h2>🎡 Lyckohjulet!</h2><p>${sp.who} passerade Flygplatsen – snurra hjulet!</p><div class="wheelbox"><div class="pointer"></div>${wheelSVG()}</div><div class="qres" id="wres"></div><button class="big" id="spinBtn">Snurra!</button>`;
+  $('ovWheel').hidden=false;await new Promise(res=>{$('spinBtn').onclick=res});$('spinBtn').disabled=true;
+  const rot=360*5+(360-r*45)%360+(rnd01()*24-12);requestAnimationFrame(()=>{$('wheelCard').querySelector('.wheel').style.transform=`rotate(${rot}deg)`});
+  for(let t=1;t<=14;t++)setTimeout(()=>sfx('tap'),t*t*15);await sleep(3400);
+  $('wres').textContent=`${WH[r][0]} ${sp.who} ${WH[r][3]}!`;$('wres').style.color=r===6?'var(--bad)':'var(--ok)';sfx(r===6?'wrong':r===7?'win':'right');
+  if(r!==6)confetti(innerWidth/2,innerHeight*.4,r===7?160:60);await sleep(1600);$('ovWheel').hidden=true;return 1}
+async function wheel(p){const r=Math.floor(rnd01()*8),k=idx(p);
+  if(!p.ai){const sp={r,who:solo()?'Du':p.name};if(isRemote(k))await remote('wheel',k,sp);else{await wheelUI(sp);if(r===7)medal('jackpot')}}
+  WH[r][2](p);log(`🎡 ${p.name} ${WH[r][3]}!`);if(p.ai||isRemote(k))toast(`🎡 ${p.name} ${WH[r][3]}!`);render()}
+/* -- medaljer och upplåsning -- */
+const MEDALS=[['first','Första köpet','Köp ditt första land','🛒'],['group','Färgsamlare','Äg alla länder i en färg','🎨'],['landmark','Landmärkesbyggare','Bygg ett landmärke','🏛️'],
+ ['quiz10','Frågeexpert','Svara rätt på 10 bonusfrågor','🧠'],['streak','Tre i rad','Svara rätt på tre bonusfrågor i rad','🔥'],['continents','Världsresenär','Äg länder i Afrika, Asien, Europa och Amerika samtidigt','🌍'],
+ ['deal','Affärsgeni','Köp ett land genom ett bud','🤝'],['auction','Auktionsvinnare','Vinn en auktion','🔨'],['jackpot','Jackpot!','Få jackpotten på lyckohjulet','💰'],
+ ['sabotage','Lurigt drag','Använd ett sabotagekort','⚡'],['win','Segrare','Vinn ett spel','🏆'],['winhard','Mästare','Vinn mot datorn på Svår','👑'],
+ ['rich','Miljonär','Ha 5 000 kr samtidigt','💎'],['world','Imperiebyggare','Äg 6 länder samtidigt','🗺️'],['landmark3','Arkitekt','Äg 3 landmärken i samma spel','🏗️'],['quiz25','Geni','Svara rätt på 25 bonusfrågor totalt','🎓'],
+ ['escape','Smitare','Ta dig ur Passkontrollen med en dubbel','🛂'],['semester','Drömsemester','Ta minst 200 kr från Semesterkassan','🏖️'],['fast','Blixten','Vinn ett snabbspel','⚡'],['multi','Spelkväll','Spela klart ett spel med minst två personer','👫'],
+ ['general','Segerherre','Vinn en strid med militären','⚔️'],['defender','Försvararen','Stå emot ett anfall','🛡️'],['peace','Fredsmäklaren','Sluta ett fredsavtal','🕊️'],['mission','Hemlig agent','Klara ditt hemliga uppdrag','🎯']];
+let MED=store.get('jr_medals')||{};
+const medalCount=()=>Object.keys(MED).length;
+const unlocked=c=>!c.need||medalCount()>=c.need;
+function medal(id){if(MED[id])return;const m=MEDALS.find(x=>x[0]===id);if(!m)return;const before=CH.filter(unlocked).length;MED[id]=Date.now();store.set('jr_medals',MED);
+  setTimeout(()=>{toast(`🏅 <b>Ny medalj:</b> ${m[3]} ${m[1]}`);sfx('win');confetti(innerWidth/2,80,80);
+    const nu=CH.filter(unlocked);if(nu.length>before)setTimeout(()=>toast(`🔓 <b>Ny figur upplåst:</b> ${nu[nu.length-1].n}! Välj den i menyn.`),900)},400)}
+function checkOwn(k){const q=S.players[k];if(!q||q.ai)return;const mine=COUNTRIES.filter(i=>S.own[i]===k);if(mine.length)medal('first');
+  if(Object.keys(GC).some(g=>fullGroup(g,k)))medal('group');if(mine.length>=6)medal('world');if(mine.filter(i=>S.h[i]===5).length>=3)medal('landmark3');if(Object.keys(CONT).every(c=>mine.some(i=>SQ[i].c===c)))medal('continents')}
+function showMedals(){$('medalCard').innerHTML=`<h2>🏅 Medaljer ${medalCount()}/${MEDALS.length}</h2><div class="medals">${MEDALS.map(m=>`<div class="medal${MED[m[0]]?'':' no'}"><span>${m[3]}</span><div><b>${m[1]}</b><small>${m[2]}</small></div></div>`).join('')}</div>
+  <p style="font-size:14px">${CH.filter(c=>c.need).map(c=>`${unlocked(c)?'🔓':'🔒'} ${c.n}: ${c.need} medaljer`).join(' · ')}</p><button class="big" id="medalClose">Stäng</button>`;
+  $('ovMedals').hidden=false;$('medalClose').onclick=()=>$('ovMedals').hidden=true}
+/* -- sabotage -- */
+async function sabotage(p){const k=idx(p);
+  const t=await ask({ch:p,title:'⚡ Sabotagekort',text:'Vilket sabotage vill du göra?',btns:[['strike','🚫 Strejk: ett land ger ingen avgift i 2 rundor'],['customs','👮 Tullkontroll: ta 100 kr från en spelare'],['no','Avbryt',1]]});
+  if(t==='no')return;
+  if(t==='strike'){const opts=COUNTRIES.concat(FLY).filter(i=>S.own[i]>=0&&S.own[i]!==k&&!S.players[S.own[i]].out&&!S.mort[i]&&!(S.strike&&S.strike[i]>=S.round)).sort((a,b)=>rent(b)-rent(a)).slice(0,6);
+    if(!opts.length){await ask({title:'Inget att strejka',text:'Ingen annan äger något land än.',btns:[['ok','Okej']]});return}
+    const c=await ask({ch:p,title:'🚫 Var ska strejken vara?',text:'Välj ett land som någon annan äger:',btns:opts.map(i=>[String(i),`${SQ[i].f} ${nm(i)} (${S.players[S.own[i]].name}, ${rent(i)} kr)`]).concat([['no','Avbryt',1]])});
+    if(c==='no')return;const i=+c;(S.strike=S.strike||{})[i]=S.round+1;p.atk--;log(`⚡ ${p.name} ordnar strejk i ${nm(i)} – ingen avgift där i två rundor!`);toast(`⚡ Strejk i ${SQ[i].f} ${nm(i)}!`)}
+  else{const ps=S.players.map((q,j)=>j).filter(j=>j!==k&&!S.players[j].out);
+    const c=await ask({ch:p,title:'👮 Tullkontroll',text:'Vem ska få betala 100 kr till dig?',btns:ps.map(j=>[String(j),`${S.players[j].name} (${Math.floor(S.players[j].money)} kr)`]).concat([['no','Avbryt',1]])});
+    if(c==='no')return;const q=S.players[+c],amt=Math.min(100,Math.max(0,Math.floor(q.money)));q.money-=amt;p.money+=amt;p.atk--;log(`⚡ Tullkontroll! ${q.name} betalar ${amt} kr till ${p.name==='Du'?'dig':p.name}.`);toast(`👮 Tullkontroll: ${q.name} −${amt} kr`)}
+  sfx('jail');medal('sabotage')}
+function aiSabotage(p){const k=idx(p);const others=alive().filter(q=>q!==p);if(!others.length)return;
+  const lead=rnd01()<.65?others.reduce((a,b)=>worth(idx(a))>worth(idx(b))?a:b):others[Math.floor(rnd01()*others.length)],L=idx(lead);
+  const cs=COUNTRIES.concat(FLY).filter(i=>S.own[i]===L&&!S.mort[i]&&!(S.strike&&S.strike[i]>=S.round)).sort((a,b)=>rent(b)-rent(a));
+  if(cs.length&&rent(cs[0])>=40){const i=cs[0];(S.strike=S.strike||{})[i]=S.round+1;p.atk--;log(`⚡ ${p.name} ordnar strejk i ${nm(i)}!`);toast(`⚡ ${p.name} saboterar: strejk i ${SQ[i].f} ${nm(i)}!`)}
+  else{const amt=Math.min(100,Math.max(0,Math.floor(lead.money)));lead.money-=amt;p.money+=amt;p.atk--;log(`⚡ Tullkontroll! ${lead.name} betalar ${amt} kr till ${p.name}.`);toast(`👮 ${p.name} gör tullkontroll på ${lead.name==='Du'?'dig':lead.name}: −${amt} kr`)}
+  sfx('jail')}
+/* -- auktion -- */
+async function auction(i,decl=-1){const sq=SQ[i];let bid=0,lead=-1;
+  let inA=S.players.map((q,k)=>!q.out&&q.money>=10&&!(k===decl&&q.ai)?k:-1).filter(k=>k>=0);if(!inA.length)return;
+  log(`🔨 ${nm(i)} går på auktion!`);toast(`🔨 Auktion: ${sq.f} ${nm(i)}`);sfx('card');render();
+  const lim={};for(const k of inA){const q=S.players[k];if(q.ai){let v=sq.p*(.55+rnd01()*.45)*D().auc*P(q).auc;if(sq.g&&groupIdx(sq.g).every(j=>j===i||S.own[j]===k))v=sq.p*1.5;else if(sq.g&&S.players.some((_,o)=>o!==k&&groupIdx(sq.g).every(j=>j===i||S.own[j]===o)))v=Math.max(v,sq.p*({easy:.7,medium:1.15,hard:1.6}[S.diff]||1));lim[k]=Math.max(0,Math.min(Math.floor(v/10)*10,Math.floor(q.money)-60))}}
+  for(let guard=0;guard<80&&(inA.length>1||(inA.length===1&&lead<0));guard++){
+    for(const k of [...inA]){if(!inA.includes(k)||lead===k)continue;if(inA.length===1&&lead===inA[0])break;const q=S.players[k],next=bid+10;
+      if(q.money<next){inA=inA.filter(x=>x!==k);continue}
+      if(q.ai){if(next<=lim[k]){bid=Math.min(lim[k],next+(rnd01()<.5?0:10*Math.floor(rnd01()*3)));lead=k;log(`🔨 ${q.name} bjuder ${bid} kr.`);render();await sleep(500)}
+        else{inA=inA.filter(x=>x!==k);log(`${q.name} passar.`)}}
+      else{const opts=[['10',`+10 → ${bid+10} kr`]];if(q.money>=bid+50)opts.push(['50',`+50 → ${bid+50} kr`]);opts.push(['pass','Passa',1]);
+        const ans=await ask({to:k,ch:q,title:`🔨 Auktion: ${sq.f} ${nm(i)}`,text:`${solo()?'':`<b>${q.name}s tur att buda.</b> `}Högsta bud: <b>${lead>=0?bid+' kr ('+S.players[lead].name+')':'inget än'}</b>. Ordinarie pris ${sq.p} kr.`,btns:opts});
+        if(ans==='pass'){inA=inA.filter(x=>x!==k);log(`${q.name} passar.`)}else{bid+=+ans;lead=k;log(`🔨 ${q.name} bjuder ${bid} kr.`);render()}}}}
+  if(lead>=0){const w=S.players[lead];w.money-=bid;S.own[i]=lead;log(`🔨 ${w.name} vinner auktionen och köper ${nm(i)} för ${bid} kr!`);toast(`🔨 ${w.name} vann ${sq.f} ${nm(i)} för ${bid} kr`);sfx('buy');
+    if(!w.ai){medal('auction');checkOwn(lead)}render();const c=document.querySelector(`.cell[data-sq="${i}"]`);if(c){const r=c.getBoundingClientRect();confetti(r.left+r.width/2,r.top+r.height/2,50)}}
+  else log(`Ingen ville köpa ${nm(i)} på auktionen.`)}
+
+const CARDS=[
+ {x:'Du vinner en danstävling i Brasilien! Få 150 kr.',f:p=>{p.money+=150}},
+ {x:'Ditt flyg var överbokat – du får 100 kr i ersättning.',f:p=>{p.money+=100}},
+ {x:'Du säljer vykort till turister. Få 50 kr.',f:p=>{p.money+=50}},
+ {x:'Bonusfråga! Svara rätt och få extra pengar.',f:async p=>{await quizFor(p,COUNTRIES[Math.floor(rnd01()*COUNTRIES.length)],Math.round(100*MM()))}},
+ {x:'Medvind! Flyg direkt till Flygplatsen.',f:async p=>{await moveTo(p,0)}},
+ {x:'Res till Norge och se norrsken.',f:async p=>{await moveTo(p,31);await land(p)}},
+ {x:'Du hittar ett sabotagekort ⚡ i resväskan! Spara det.',f:p=>{p.atk=(p.atk||0)+1}},
+ {x:'Ta närmaste flyglinje.',f:async p=>{await moveTo(p,p.pos>=5&&p.pos<21?21:5);await land(p)}},
+ {x:'Du glömde passet hemma! Gå till Passkontrollen.',f:p=>{toJail(p)}},
+ {x:'Orkan! Betala 25 kr per hus och 100 kr per landmärke.',f:p=>{const k=idx(p);let c=0;S.own.forEach((o,i)=>{if(o===k)c+=S.h[i]===5?100:S.h[i]*25});if(c)pay(p,c,null,true)}},
+ {x:'Betala 60 kr i visumavgift till Semesterkassan.',f:p=>{pay(p,60,null,true)}},
+ {x:'Det är din födelsedag! Få 20 kr av varje spelare.',f:p=>{const k=idx(p);for(const q of S.players)if(q!==p&&!q.out)pay(q,20,k)}},
+ {x:'Fel buss! Åk 3 steg bakåt.',f:async p=>{await moveBy(p,-3);await land(p)}},
+ {x:'Diplomatpass! Spara kortet och lämna Passkontrollen gratis.',f:p=>{p.free++}},
+ {x:'FN-kort 🇺🇳! Spara det – det stoppar ett anfall mot dig.',f:p=>{p.un=(p.un||0)+1}}];
+
+function newGame(humans,nAI,maxR,diff,preview){
+  const used=humans.map(h=>h.ch),others=CH.filter(c=>!c.need).map(c=>c.id).filter(c=>!used.includes(c));
+  const one=humans.length===1;
+  const pl=humans.map((h,k)=>({name:one?'Du':esc((h.name||'Spelare '+(k+1)).slice(0,14)),ch:h.ch,ai:false,dev:h.dev||MYDEV}));
+  for(let k=0;k<nAI;k++){const c=others[k];pl.push({name:CH.find(x=>x.id===c).n,ch:c,ai:true,dev:MYDEV})}
+  S={fast:maxR===8,ev:null,strike:{},bar:{},wall:{},peace:[],players:pl.map((q,k)=>({...q,col:PC[k],money:1500,pos:0,jail:0,free:0,atk:0,un:0,kills:0,qr:0,mDone:false,out:false,streak:0})),
+    diff,own:Array(N).fill(-1),h:Array(N).fill(0),mort:Array(N).fill(false),cur:0,phase:'roll',doubles:0,again:false,pot:0,round:1,maxR,qi:{},streak:0,
+    log:['Välkommen ombord! Slå tärningarna för att börja resan.'],deck:shuffle([...CARDS.keys()]),pending:-1,over:false,dice:[3,4],note:''};
+  if(S.fast){const pool=shuffle(COUNTRIES.filter(i=>'ABCD'.includes(SQ[i].g)));S.players.forEach((q,k)=>{for(let n=0;n<2;n++)S.own[pool.pop()]=k});S.log.unshift('Snabbspel! Alla börjar med två länder.')}
+  if(diff==='hard')S.players.forEach(q=>{if(q.ai)q.money+=250});
+  const ms=shuffle(MISSIONS.map(m=>m[0]));S.players.forEach((q,k)=>q.mission=ms[k]);
+  const pk=shuffle(Object.keys(PERS));S.players.filter(q=>q.ai).forEach((q,n)=>q.pers=pk[n%pk.length]);
+  busy=false;lastMoney=S.players.map(p=>p.money);render();if(!preview)save()}
+const save=()=>{if(S&&!S.over&&!ONLINE)store.set('jr_game3',S)};
+
+/* ---- förflyttning ---- */
+async function moveBy(p,n){const st=Math.sign(n);moving=idx(p);for(let k=0;k<Math.abs(n);k++){p.pos=(p.pos+st+N)%N;sfx('step',k);
+  if(st>0&&p.pos===0){const g=S.ev&&S.ev.id==='wind'?300:200;p.money+=g;log(`${p.name} passerar Flygplatsen och får ${g} kr.`);sfx('start');if(!p.ai)confetti(innerWidth/2,innerHeight*.4,50);render();await sleep(300);await wheel(p)}
+  render();await sleep(210)}moving=-1;render()}
+const moveTo=(p,t)=>moveBy(p,(t-p.pos+N)%N);
+function toJail(p){p.pos=JAIL;p.jail=1;S.again=false;S.doubles=0;sfx('jail');render()}
+
+/* ---- pengar ---- */
+function raise(p,amt){const k=idx(p),mine=()=>S.own.map((o,i)=>o===k?i:-1).filter(i=>i>=0);let sold=0;
+  while(p.money<amt){const c=mine().filter(i=>S.h[i]>0).sort((a,b)=>HC[SQ[b].g]-HC[SQ[a].g]||S.h[b]-S.h[a])[0];if(c==null)break;S.h[c]--;p.money+=HC[SQ[c].g]/2;sold++}
+  if(sold)log(`${p.name} säljer ${sold} hus för att kunna betala.`);
+  while(p.money<amt){const c=mine().filter(i=>!S.mort[i]).sort((a,b)=>SQ[a].p-SQ[b].p)[0];if(c==null)break;S.mort[c]=true;p.money+=SQ[c].p/2;log(`${p.name} pantsätter ${nm(c)}.`)}}
+function pay(p,amt,to,pot){if(p.out)return;if(p.money<amt)raise(p,amt);sfx('pay');
+  if(p.money<amt){const got=Math.max(0,p.money);if(to!=null)S.players[to].money+=got;else if(pot)S.pot+=got;bankrupt(p,to);return}
+  p.money-=amt;if(to!=null)S.players[to].money+=amt;else if(pot)S.pot+=amt}
+function bankrupt(p,to){const k=idx(p);p.out=true;p.money=0;p.jail=0;const heir=to!=null&&!S.players[to].out?to:-1;
+  S.own.forEach((o,i)=>{if(o===k){S.h[i]=0;if(heir>=0)S.own[i]=heir;else{S.own[i]=-1;S.mort[i]=false;if(S.bar)delete S.bar[i];if(S.wall)delete S.wall[i]}}});
+  log(`${p.name} har gått i konkurs${heir>=0?` – ${S.players[heir].name==='Du'?'du':S.players[heir].name} tar över länderna`:''}.`);
+  if(k===S.cur){S.phase='end';S.again=false}}
+function buy(p,i){p.money-=SQ[i].p;S.own[i]=idx(p);log(`${p.name} köper ${nm(i)} för ${SQ[i].p} kr!`);sfx('buy');checkOwn(idx(p));
+  const c=document.querySelector(`.cell[data-sq="${i}"]`);if(c){const r=c.getBoundingClientRect();confetti(r.left+r.width/2,r.top+r.height/2,p.ai?20:60)}}
+
+/* ---- frågesport ---- */
+function quizUI(sp){$('quiz').innerHTML=`<div class="qflag">${sp.flag}</div><div class="qtag">${sp.tag}</div><div class="qq">${sp.q}</div>
+   <div class="qopts">${sp.opts.map(o=>`<button class="qopt" data-o="${o.replace(/"/g,'&quot;')}">${o}</button>`).join('')}</div><div class="qres" id="qres"></div>`;
+  $('ovQuiz').hidden=false;
+  return new Promise(res=>{let done=false;$('quiz').onclick=async e=>{const b=e.target.closest('.qopt');if(!b||done)return;done=true;
+    const ok=b.dataset.o===sp.right;$('quiz').querySelectorAll('.qopt').forEach(x=>{if(x.dataset.o===sp.right)x.classList.add('right')});
+    if(ok){$('qres').textContent=`Rätt! +${sp.bonus} kr`;$('qres').style.color='var(--ok)';sfx('right');confetti(innerWidth/2,innerHeight*.45,70)}
+    else{b.classList.add('wrong');$('qres').textContent=`Tyvärr! Rätt svar: ${sp.right}`;$('qres').style.color='var(--bad)';sfx('wrong')}
+    await sleep(ok?1300:2000);$('ovQuiz').hidden=true;res(b.dataset.o)}})}
+async function quizFor(p,i,bonus){
+  if(p.ai){const ok=rnd01()<D().q;if(ok){p.money+=bonus;p.qr=(p.qr||0)+1;log(`${p.name} svarade rätt på frågan om ${nm(i)} och får ${bonus} kr.`)}else log(`${p.name} svarade fel på frågan om ${nm(i)}.`);return}
+  const pool=qPool(nm(i)),list=pool.map(o=>o.q);let asked=Array.isArray(S.qi[i])?S.qi[i]:[];if(asked.length>=list.length)asked=[];const free=list.map((_,x)=>x).filter(x=>!asked.includes(x)),k=free[Math.floor(rnd01()*free.length)];S.qi[i]=[...asked,k];const qlvl=pool[k].t;const [q,right,...wrong]=list[k],opts=shuffle([right,...wrong]);
+  const sp={flag:SQ[i].f,tag:`${solo()?'':p.name+' · '}${qlvl==='h'?'Svår fråga':qlvl==='e'?'Lätt fråga':'Fråga'} · ${nm(i)} · ${bonus} kr`,q,opts,right,bonus};
+  const pk=idx(p),ans=isRemote(pk)?await remote('quiz',pk,sp):await quizUI(sp),ok=ans===right;
+  if(ok){p.money+=bonus;p.qr=(p.qr||0)+1;p.streak=(p.streak||0)+1;let extra=0;if(p.streak%3===0){extra=Math.round(100*MM());p.money+=extra;toast(`🔥 ${p.name}: tre rätt i rad! +${extra} kr`);if(!isRemote(pk))medal('streak')}
+    if(!isRemote(pk)){const qc=(store.get('jr_quizc')||0)+1;store.set('jr_quizc',qc);if(qc>=10)medal('quiz10');if(qc>=25)medal('quiz25')}
+    log(`Rätt svar om ${nm(i)}! ${p.name} får ${bonus} kr${extra?` och ${extra} kr extra för tre rätt i rad`:''}.`)}
+  else{p.streak=0;log(`Fel svar om ${nm(i)} – rätt var ${right}.`)}
+  render()}
+
+/* ---- landning ---- */
+async function land(p){if(p.out)return;const i=p.pos,sq=SQ[i],k=idx(p);
+  if(sq.t==='p'&&rnd01()<QCHANCE){const bonus=({easy:[50,75,100,150],medium:[75,100,150,200],hard:[100,150,200,300]}[S.diff]||[75,100,150,200])[Math.floor(rnd01()*4)];sfx('card');
+    if(p.ai){log(`⭐ ${p.name} får en bonusfråga om ${nm(i)}!`);render();await sleep(500);await quizFor(p,i,bonus)}
+    else{const ans=await ask({ch:p,title:'⭐ Bonusfråga!',text:`${solo()?'Du':p.name} har chansen att vinna <b>${bonus} kr</b> på en fråga om ${SQ[i].f} ${nm(i)}. Vill ${solo()?'du':p.name} försöka? Fel svar kostar ingenting.`,btns:[['yes','Ja, kör!'],['no','Nej tack',1]]});
+      if(ans==='yes')await quizFor(p,i,bonus);else log(`${p.name} hoppar över bonusfrågan.`)}}
+  if(sq.t==='p'||sq.t==='fly'){const o=S.own[i];
+    if(o<0){if(p.money>=sq.p){if(p.ai){if(aiWants(p,i))buy(p,i);else{log(`${p.name} avstår från ${nm(i)}.`);await auction(i,k)}}
+      else{S.phase='buy';S.pending=i;log(`Välkommen till ${nm(i)}! Vill ${solo()?'du':p.name} köpa ${sq.t==='fly'?'flyglinjen':'landet'} för ${sq.p} kr?`)}}
+      else{log(`${p.name} har inte råd med ${nm(i)} (${sq.p} kr).`);await auction(i)}}
+    else if(o!==k){if(S.mort[i])log(`${nm(i)} är pantsatt – ingen avgift.`);
+      else if(sq.t==='fly'&&S.ev&&S.ev.id==='strike')log('✈️ Flygstrejk – ingen avgift den här rundan.');
+      else if(S.strike&&S.strike[i]>=S.round)log(`🚫 Strejk i ${nm(i)} – ingen avgift!`);
+      else{const r=rent(i);log(`${p.name} betalar ${r} kr till ${obj(o)} för besöket i ${nm(i)}.`);pay(p,r,o)}}
+    else log(`${p.name} är hemma i ${p.name==='Du'?'ditt':'sitt'} eget ${nm(i)}.`)}
+  else if(sq.t==='tax'){if(S.ev&&S.ev.id==='taxfree')log('💸 Skattefri runda – ingen flygskatt!');else{log(`Flygskatt! ${p.name} betalar ${sq.a} kr till Semesterkassan.`);pay(p,sq.a,null,true)}}
+  else if(sq.t==='card'){S.recent=S.recent||[];const pool=[...CARDS.keys()].filter(c=>!S.recent.includes(c));const id=pool[Math.floor(rnd01()*pool.length)];S.recent.push(id);if(S.recent.length>4)S.recent.shift();const c=CARDS[id];log(`Vykort till ${obj(k)}: ${c.x}`);S.note=c.x;sfx('card');render();await sleep(p.ai?1300:2000);S.note='';await c.f(p)}
+  else if(sq.t==='storm'){log(`Oj nej, ${p.name==='Du'?'du':p.name} tappade passet! Till Passkontrollen.`);toJail(p)}
+  else if(sq.t==='free'){if(S.pot>0){if(!p.ai&&S.pot>=200)medal('semester');log(`Semester! ${p.name} tar hela Semesterkassan: ${S.pot} kr!`);p.money+=S.pot;S.pot=0;sfx('start');confetti()}else log(`${p.name} solar på stranden. Semesterkassan är tom.`)}
+  else if(sq.t==='jail')log(`${p.name} vinkar till alla i Passkontrollen.`);
+  else if(sq.t==='casino')await casino(p);
+  else if(sq.t==='treasure')await treasure(p);
+  else if(sq.t==='bazaar')await bazaar(p);
+  else if(sq.t==='space')await spacebase(p);
+  render()}
+function afterLand(){const p=curP();if(S.phase==='buy')return;if(!S.again&&p.extra&&!p.jail&&!p.out){p.extra=false;S.phase='roll';log(`🎲 ${p.name} använder sitt extra slag!`);return}S.phase=S.again&&!p.jail&&!p.out?'roll':'end'}
+
+/* ---- tur ---- */
+async function rollAnim(d){rolling=true;sfx('dice');render();for(let k=0;k<7;k++){S.dice=[r6(),r6()];renderDice();await sleep(65)}rolling=false;S.dice=d;sfx('settle');render();await sleep(300)}
+async function doRoll(){if(busy||S.over)return;busy=true;const p=curP(),d=[r6(),r6()];S.ds=S.ds||{f:[0,0,0,0,0,0,0],s:Array(13).fill(0),n:0,d:0};S.ds.f[d[0]]++;S.ds.f[d[1]]++;S.ds.s[d[0]+d[1]]++;S.ds.n++;if(d[0]===d[1])S.ds.d++;await rollAnim(d);const sum=d[0]+d[1],dbl=d[0]===d[1];
+  if(p.jail){S.again=false;
+    if(dbl){p.jail=0;if(!p.ai)medal('escape');log(`${p.name} slår dubbel och kommer igenom Passkontrollen!`);await moveBy(p,sum);await land(p)}
+    else if(p.jail>=3){log(`Tredje försöket – ${p.name} betalar 50 kr och får resa vidare.`);pay(p,50,null,true);p.jail=0;if(!p.out){await moveBy(p,sum);await land(p)}}
+    else{p.jail++;log(`${p.name} slog ${d[0]} och ${d[1]} – ingen dubbel. Kvar i Passkontrollen.`)}}
+  else{S.again=dbl;if(dbl){S.doubles++;if(S.doubles>=3){log(`${p.name} slog dubbel tre gånger – misstänkt! Till Passkontrollen.`);toJail(p)}}
+    if(!p.jail){if(dbl)log(`Dubbel (${d[0]}+${d[1]})! ${p.name==='Du'?'Du':p.name} får slå igen.`);await moveBy(p,sum);await land(p)}}
+  afterLand();busy=false;after()}
+function endTurn(){if(S.over)return;S.doubles=0;S.again=false;S.pending=-1;S.offered=[];S.atkDone=false;S.peaceDone=false;S.showM=false;const n=S.players.length;let j=S.cur;
+  do{j=(j+1)%n}while(S.players[j].out&&j!==S.cur);
+  let nr=false;if(j<=S.cur){S.round++;nr=true}S.cur=j;S.phase='roll';
+  if(S.maxR&&S.round>S.maxR){gameOver();return}
+  if(nr){S.peace=(S.peace||[]).filter(x=>x.until>=S.round);newEvent()}
+  after();if(S.over)return;if(curP().ai)aiTurn();else if(!solo())showPass()}
+function after(){if(!S.over)checkMissions();const alive=S.players.filter(q=>!q.out);if(!S.over&&S.players.some(q=>!q.ai&&!q.out&&q.money>=5000))medal('rich');if(!S.over&&(!alive.some(q=>!q.ai)||alive.length<=1)){gameOver();return}render();save()}
+function showPass(){if(ONLINE)return;const p=curP();$('passCard').innerHTML=`<div style="width:110px;margin:0 auto">${charSVG(p.ch,p.col,'')}</div><h2>${p.name}s tur!</h2><p>Lämna över mobilen till ${p.name}.</p><button class="big" id="passOk">Jag är redo!</button>`;$('ovPass').hidden=false;$('passOk').onclick=()=>{sfx('tap');$('ovPass').hidden=true}}
+
+/* ---- datorspelare ---- */
+function aiWants(p,i){const k=idx(p),sq=SQ[i],completes=sq.g&&groupIdx(sq.g).every(j=>j===i||S.own[j]===k);
+  const d=D();if(!completes&&rnd01()<d.skip)return false;
+  // svår dator köper gärna för att stoppa dig från att fylla en färggrupp
+  const blocks=S.diff==='hard'&&sq.g&&groupIdx(sq.g).some(j=>S.own[j]===0);
+  return p.money-sq.p>=(completes||blocks?10:(S.round<=3?d.res[0]:d.res[1])*P(p).buy*jit(.35))}
+function aiBuild(p){const k=idx(p);
+  S.own.forEach((o,i)=>{if(o===k&&S.mort[i]){const c=Math.ceil(SQ[i].p*.55);if(p.money-c>450){p.money-=c;S.mort[i]=false;log(`${p.name} löser in ${nm(i)}.`)}}});
+  if(rnd01()>D().buildP)return;const thr=D().build*P(p).build*jit(.35);let built=0;for(let g=0;g<30;g++){const opts=S.own.map((o,i)=>o===k&&canBuild(i)&&p.money-hcost(i)>=thr?i:-1).filter(i=>i>=0);if(!opts.length)break;
+    const i=opts.sort((a,b)=>SQ[b].p-SQ[a].p)[0];p.money-=hcost(i);S.h[i]++;built++;if(S.h[i]===5){log(`${SQ[i].lm.e} ${p.name} bygger ${SQ[i].lm.n} i ${nm(i)}!`);toast(`${SQ[i].lm.e} ${p.name} bygger ${SQ[i].lm.n}!`)}}
+  if(built){log(`${p.name} bygger ${built} hus.`);sfx('buy')}}
+async function aiTurn(){if(aiRunning)return;aiRunning=true;const p=curP();render();await sleep(800);
+  if(p.jail){if(p.free){p.free--;p.jail=0;log(`${p.name} visar sitt diplomatpass och reser vidare.`)}
+    else if(p.money>D().bail){pay(p,50,null,true);p.jail=0;log(`${p.name} betalar 50 kr och reser vidare.`)}render()}
+  while(!S.over&&!p.out&&S.phase==='roll'&&curP()===p){await doRoll();await sleep(650)}
+  if(!S.over&&!p.out){await aiOffer(p);if(!S.over&&!p.out)await aiMilitary(p);if(p.atk>0&&rnd01()<.7)aiSabotage(p);aiBuild(p)}render();await sleep(450);aiRunning=false;if(!S.over)endTurn()}
+
+/* ---- specialrutor ---- */
+async function casino(p){const opts=[50,100,200].filter(b=>p.money>=b);if(!opts.length){log(`${p.name} har inte råd att spela på Kasinot.`);return}
+  let bet;if(p.ai){const r=rnd01(),v=p.pers==='vild'?.85:p.pers==='forsiktig'?.15:.45;if(r>v){log(`🎰 ${p.name} går förbi Kasinot.`);return}bet=p.pers==='vild'?opts[opts.length-1]:opts[0]}
+  else{const a=await ask({ch:p,title:'🎰 Kasinot!',text:`Satsa pengar och slå en tärning. <b>4, 5 eller 6</b> dubblar insatsen, <b>1, 2 eller 3</b> förlorar den.`,btns:opts.map(b=>[String(b),`Satsa ${b} kr`]).concat([['no','Nej tack',1]])});if(a==='no'){log(`${p.name} går förbi Kasinot.`);return}bet=+a}
+  const v=r6(),win=v>=4;sfx('dice');
+  if(win){p.money+=bet;log(`🎰 ${p.name} slog ${v} på Kasinot och vinner ${bet} kr!`)}else{pay(p,bet,null,true);log(`🎰 ${p.name} slog ${v} på Kasinot och förlorar ${bet} kr.`)}
+  if(!p.ai){await sleep(300);sfx(win?'win':'wrong');if(win)confetti(innerWidth/2,innerHeight*.4,80);await ask({ch:p,title:win?'🎰 Vinst!':'🎰 Otur!',text:`<div class="die" style="width:56px;margin:4px auto 10px">${dieHTML(v).replace(/^<div class="die[^"]*">|<\/div>$/g,'')}</div>${win?`Du slog ${v} och vinner <b>${bet} kr</b>!`:`Du slog ${v} och förlorar ${bet} kr. Pengarna går till Semesterkassan.`}`,btns:[['ok','Okej']]})}
+  else toast(`🎰 ${p.name} ${win?'vann':'förlorade'} ${bet} kr på Kasinot`);render()}
+async function treasure(p){const big=Math.round(300*MM()),small=Math.round(50*MM()),prizes=shuffle([big,small,-50]);let c;
+  if(p.ai)c=Math.floor(rnd01()*3);else{const a=await ask({ch:p,title:'🏝️ Skattkammarön',text:'Tre kistor ligger begravda i sanden. I en finns en stor skatt, i en en liten – och i en sitter en arg krabba! Välj en kista.',btns:[['0','🧰 Vänster kista'],['1','🧰 Mittenkistan'],['2','🧰 Höger kista']]});c=+a}
+  const v=prizes[c];if(v>0)p.money+=v;else pay(p,-v,null,true);
+  const txt=v===big?`hittar den stora skatten: ${big} kr!`:v===small?`hittar en liten skatt: ${small} kr.`:'blir nypen av en krabba och tappar 50 kr!';log(`🏝️ ${p.name} ${txt}`);
+  if(!p.ai){sfx(v>0?(v===big?'win':'right'):'wrong');if(v===big)confetti(innerWidth/2,innerHeight*.4,120);await ask({ch:p,title:v===big?'💰 Jackpot!':v>0?'🪙 En liten skatt':'🦀 Aj, en krabba!',text:`Du ${txt}<br><small>De andra kistorna innehöll: ${prizes.filter((_,x)=>x!==c).map(x=>x>0?x+' kr':'en krabba').join(' och ')}.</small>`,btns:[['ok','Okej']]})}
+  else toast(`🏝️ ${p.name} ${txt}`);render()}
+const SHOP=[['un','🇺🇳 FN-kort',120,'stoppar ett anfall mot dig'],['atk','⚡ Sabotagekort',100,'strejk eller tullkontroll'],['free','🛂 Diplomatpass',80,'ta dig ur Passkontrollen gratis']];
+async function bazaar(p){const can=SHOP.filter(x=>p.money>=x[2]);if(!can.length){log(`${p.name} har inte råd med något på Basaren.`);return}
+  let pick;if(p.ai){if(p.money<450||rnd01()<.4){log(`🛒 ${p.name} tittar runt på Basaren.`);return}pick=can[Math.floor(rnd01()*can.length)]}
+  else{const a=await ask({ch:p,title:'🛒 Basaren',text:'Köp ett specialkort:',btns:can.map(x=>[x[0],`${x[1]} – ${x[2]} kr`]).concat([['no','Nej tack',1]])});if(a==='no'){log(`${p.name} går förbi Basaren.`);return}pick=SHOP.find(x=>x[0]===a)}
+  p.money-=pick[2];p[pick[0]]=(p[pick[0]]||0)+1;log(`🛒 ${p.name} köper ${pick[1]} för ${pick[2]} kr.`);sfx('buy');if(p.ai)toast(`🛒 ${p.name} köpte ${pick[1]}`);render()}
+async function cruise(p){const k=idx(p),ahead=[1,2,3,4,5,6].map(n=>(p.pos+n)%N).filter(i=>SQ[i].t==='p');if(!ahead.length)return;let t;
+  if(p.ai){const free=ahead.filter(i=>S.own[i]<0&&p.money>=SQ[i].p),mine=ahead.filter(i=>S.own[i]===k);t=free.length?free[free.length-1]:mine.length?mine[0]:ahead[Math.floor(rnd01()*ahead.length)]}
+  else{const a=await ask({ch:p,title:'🚢 Kryssningen',text:'Välj vilket land du vill segla till:',btns:ahead.map(i=>[String(i),`${SQ[i].f} ${nm(i)} – ${S.own[i]<0?'ledigt, '+SQ[i].p+' kr':S.own[i]===k?'ditt eget':S.players[S.own[i]].name+'s'}`]).concat([['no','Stanna här',1]])});if(a==='no')return;t=+a}
+  log(`🚢 ${p.name} tar kryssningen till ${nm(t)}.`);sfx('start');await moveTo(p,t);await land(p)}
+
+let pickRes=null,LP=null;
+function pickUI(valid){LP=valid;render();toast('🚀 Tryck på rutan du vill teleportera till');return new Promise(res=>{pickRes=res}).then(t=>{pickRes=null;LP=null;render();return t})}
+async function spacebase(p){const k=idx(p),cost=100;if(p.money<cost){log(`${p.name} har inte råd med en rymdresa.`);return}
+  const valid=SQ.map((_,i)=>i).filter(i=>i!==p.pos&&!(S.wall&&S.wall[i])&&SQ[i].t!=='storm'&&SQ[i].t!=='space');let t;
+  if(p.ai){const r=rnd01();if(p.money<350||r>.6){log(`🚀 ${p.name} stannar kvar på Rymdbasen.`);return}
+    const free=valid.filter(i=>SQ[i].t==='p'&&S.own[i]<0&&p.money-cost>=SQ[i].p+80).sort((a,b)=>SQ[b].p-SQ[a].p);
+    const grp=free.filter(i=>groupIdx(SQ[i].g).some(j=>S.own[j]===k));t=grp[0]??(S.pot>=150&&valid.includes(16)?16:free[0]);if(t==null){log(`🚀 ${p.name} stannar kvar på Rymdbasen.`);return}}
+  else{const a=await ask({ch:p,title:'🚀 Rymdbasen',text:`Betala <b>${cost} kr</b> och teleportera dig till valfri ruta på brädet. Rutor med mur 🛡️ går inte att teleportera till.`,btns:[['yes','Ja, välj ruta!'],['no','Nej tack',1]]});
+    if(a==='no'){log(`${p.name} stannar kvar på Rymdbasen.`);return}
+    t=isRemote(k)?await remote('pick',k,valid):await pickUI(valid);if(t<0){log(`${p.name} avbryter rymdresan.`);return}}
+  p.money-=cost;S.pot+=0;log(`🚀 ${p.name} teleporterar sig till ${nm(t)} för ${cost} kr!`);sfx('start');
+  const el=tokEl[k];if(el){el.classList.add('tele');await sleep(260)}p.pos=t;render();if(el){await sleep(340);el.classList.remove('tele')}
+  if(t===0){p.money+=200;log(`${p.name} landar på Flygplatsen och får 200 kr.`);await wheel(p)}
+  if(!p.ai){const c=document.querySelector(`.cell[data-sq="${t}"]`);if(c){const r=c.getBoundingClientRect();confetti(r.left+r.width/2,r.top+r.height/2,40)}}else toast(`🚀 ${p.name} teleporterade sig till ${SQ[t].f} ${nm(t)}`);
+  await land(p)}
+
+/* ---- militär ---- */
+const TP={A:1,B:1,C:2,D:2,E:3,F:3},BAR=150,WALL=100,ATK=100,MB=400;
+const own=k=>COUNTRIES.filter(i=>S.own[i]===k);
+const strength=k=>own(k).reduce((a,i)=>a+(S.mort[i]?0:TP[SQ[i].g]+(S.bar&&S.bar[i]?3:0)),0);
+const atPeace=(a,b)=>(S.peace||[]).some(x=>((x.a===a&&x.b===b)||(x.a===b&&x.b===a))&&x.until>=S.round);
+const targets=k=>COUNTRIES.filter(i=>S.own[i]>=0&&S.own[i]!==k&&!S.players[S.own[i]].out&&S.h[i]>0);
+const canAttack=i=>humanReady()&&!S.atkDone&&S.phase!=='buy'&&S.own[i]>=0&&S.own[i]!==S.cur&&!S.players[S.own[i]].out&&S.h[i]>0&&curP().money>=ATK;
+function tankScene(A,i,was){const sq=SQ[i],dk='rgba(0,0,0,.28)',bld=was===5?sq.lm.e:'🏠',pilot=charSVG(A.ch,A.col,'').replace('<svg ','<svg x="72" y="24" width="26" height="29" ');
+  return `<svg class="scene" viewBox="0 0 320 150" aria-label="Stridsvagn skjuter mot ${nm(i)}"><defs><linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd0ff"/><stop offset="1" stop-color="#dff3ff"/></linearGradient></defs>
+  <rect width="320" height="150" fill="url(#skyG)"/><circle cx="40" cy="28" r="14" fill="#ffe27a"/><path d="M0 112q80-14 160 0t160 0V150H0z" fill="#7cc36a"/><rect y="124" width="320" height="26" fill="#68b058"/>
+  <g transform="translate(238 0)"><path d="M0 116V40" stroke="#6b4a2a" stroke-width="2.4"/><text x="2" y="52" font-size="18">${sq.f}</text></g>
+  <g class="house"><text x="262" y="122" font-size="52" text-anchor="middle">${bld}</text></g>
+  <g class="rubble" fill="#8a7a66"><rect x="240" y="114" width="12" height="8" rx="2"/><rect x="255" y="117" width="16" height="7" rx="2" fill="#9c8b75"/><rect x="273" y="113" width="10" height="9" rx="2"/><rect x="249" y="108" width="8" height="6" rx="2" fill="#a8977f"/></g>
+  <g class="boom"><circle cx="262" cy="98" r="20" fill="#ff9f1c"/><circle cx="262" cy="98" r="14" fill="#ffd23f"/><circle cx="262" cy="98" r="7" fill="#fff6d5"/></g>
+  <g class="smoke" fill="#9aa3ad"><circle cx="254" cy="96" r="9"/><circle cx="268" cy="92" r="11"/><circle cx="260" cy="86" r="8"/></g>
+  <g class="tank"><ellipse cx="94" cy="124" rx="56" ry="5" fill="${dk}"/>${pilot}
+   <g class="barrel"><rect x="104" y="58" width="48" height="8" rx="3.5" fill="#2b2f3a"/><circle class="flash" cx="156" cy="62" r="9" fill="#ffcf3a"/></g>
+   <rect x="66" y="50" width="44" height="22" rx="10" fill="${A.col}" stroke="${dk}" stroke-width="2"/><rect x="46" y="70" width="96" height="26" rx="9" fill="${A.col}" stroke="${dk}" stroke-width="2"/>
+   <rect x="38" y="94" width="112" height="26" rx="13" fill="#3a3f4b"/><g class="tracks" fill="#6b7280" stroke="#2b2f3a" stroke-width="2">${[52,72,92,112,132].map(x=>`<circle cx="${x}" cy="107" r="8"/><path d="M${x-5} 107h10" stroke="#2b2f3a"/>`).join('')}</g>
+   <circle class="shell" cx="152" cy="62" r="4" fill="#222"/></g></svg>`}
+async function battleShow(A,Dp,i,sa,sd,wall,ra,rd,win,was){const sq=SQ[i];
+  $('battleCard').innerHTML=`<h2>⚔️ Strid om ${sq.f} ${nm(i)}</h2><div class="bt"><div>${charSVG(A.ch,A.col,'')}<b>${A.name}</b><small>Styrka ${sa}</small><span id="bdA"></span></div><div class="vs">VS</div><div>${charSVG(Dp.ch,Dp.col,'')}<b>${Dp.name}</b><small>Styrka ${sd}${wall?' + 🛡️3':''}</small><span id="bdD"></span></div></div><div class="qres" id="bres"></div><button class="big" id="bOk" disabled>Fortsätt</button>`;
+  $('ovBattle').hidden=false;sfx('dice');
+  for(let t=0;t<9;t++){$('bdA').innerHTML=dieHTML(r6());$('bdD').innerHTML=dieHTML(r6());await sleep(80)}
+  $('bdA').innerHTML=dieHTML(ra);$('bdD').innerHTML=dieHTML(rd);sfx('settle');await sleep(400);
+  $('bres').innerHTML=`${ra}+${sa} = <b>${ra+sa}</b> mot ${rd}+${sd}${wall?'+3':''} = <b>${rd+sd+wall}</b><br>${win?`💥 ${A.name} vinner! ${was===5?sq.lm.e+' '+sq.lm.n+' skadas':'Ett hus förstörs'}.`:`🛡️ ${Dp.name} håller emot!`}`;
+  $('bres').style.color=win?'var(--p)':'var(--ok)';
+  if(win){$('bres').insertAdjacentHTML('beforebegin',tankScene(A,i,was));sfx('rumble');setTimeout(()=>sfx('shot'),1450);setTimeout(()=>sfx('boom'),1800);await sleep(2900)}else sfx('right');
+  $('bOk').disabled=false;await new Promise(res=>{$('bOk').onclick=res});$('ovBattle').hidden=true}
+async function battle(a,i){const A=S.players[a],d=S.own[i],Dp=S.players[d],sq=SQ[i];A.money-=ATK;S.atkDone=true;
+  if(atPeace(a,d)){const fine=Math.min(200,Math.max(0,Math.floor(A.money)));A.money-=fine;Dp.money+=fine;S.peace=S.peace.filter(x=>!((x.a===a&&x.b===d)||(x.a===d&&x.b===a)));log(`💔 ${A.name} bryter fredsavtalet och bötar ${fine} kr till ${obj(d)}!`);toast(`💔 ${A.name} bröt fredsavtalet!`)}
+  log(`⚔️ ${A.name} anfaller ${nm(i)} (${Dp.name})!`);render();
+  if(Dp.un>0){let use=true;if(!Dp.ai)use=(await ask({to:d,ch:Dp,title:'🇺🇳 Använd FN-kort?',text:`${solo()?'':`${hand(Dp.name)}`}${A.name} anfaller ${solo()?'ditt':Dp.name+'s'} ${sq.f} ${nm(i)}! Vill ${solo()?'du':Dp.name} stoppa anfallet med FN-kortet?`,btns:[['yes','Ja, stoppa anfallet!'],['no','Nej, försvara med militären',1]]}))==='yes';
+    if(use){Dp.un--;S.pot+=ATK;log(`🇺🇳 ${Dp.name} använder ett FN-kort – anfallet mot ${nm(i)} stoppas!`);toast(`🇺🇳 FN stoppar anfallet mot ${sq.f} ${nm(i)}!`);sfx('right');if(!Dp.ai)medal('defender');render();return}}
+  const sa=strength(a),sd=strength(d),wall=S.wall&&S.wall[i]?3:0,ra=r6(),rd=r6(),win=ra+sa>rd+sd+wall,was=S.h[i];
+  if(!A.ai||!Dp.ai){const tk=!A.ai?a:d,args=[{ch:A.ch,col:A.col,name:A.name},{ch:Dp.ch,col:Dp.col,name:Dp.name},i,sa,sd,wall,ra,rd,win,was];if(isRemote(tk))await remote('battle',tk,args);else await battleShow(...args)}
+  if(win){S.h[i]--;S.pot+=ATK;A.kills=(A.kills||0)+1;log(`💥 ${A.name} vinner striden (${ra+sa} mot ${rd+sd+wall}) och ${was===5?'skadar '+sq.lm.n:'förstör ett hus'} i ${nm(i)}!`);if(A.ai&&Dp.ai)toast(`💥 ${A.name} förstörde ett hus i ${sq.f} ${nm(i)}`);if(!A.ai)medal('general')}
+  else{Dp.money+=ATK/2;S.pot+=ATK/2;log(`🛡️ ${Dp.name} försvarar ${nm(i)} (${rd+sd+wall} mot ${ra+sa})! ${A.name} förlorar ${ATK} kr.`);if(A.ai&&Dp.ai)toast(`🛡️ ${Dp.name} slog tillbaka anfallet mot ${nm(i)}`);if(!Dp.ai)medal('defender')}
+  render()}
+async function attackMenu(p){const k=idx(p);
+  if(p.money<ATK){await ask({title:'⚔️ För lite pengar',text:`Ett anfall kostar ${ATK} kr.`,btns:[['ok','Okej']]});return}
+  const ts=targets(k).sort((a,b)=>S.h[b]-S.h[a]||SQ[b].p-SQ[a].p).slice(0,6);
+  if(!ts.length){await ask({title:'⚔️ Inga mål än',text:'Ingen annan spelare har byggt några hus att anfalla.',btns:[['ok','Okej']]});return}
+  const c=await ask({ch:p,title:'⚔️ Anfall!',text:`Din styrka: <b>${strength(k)}</b>. Ett anfall kostar ${ATK} kr. Välj ett mål:`,btns:ts.map(i=>{const d=S.own[i];return[String(i),`${SQ[i].f} ${nm(i)} ${S.h[i]===5?SQ[i].lm.e:'🏠'+S.h[i]} – ${S.players[d].name} ⚔️${strength(d)}${S.wall&&S.wall[i]?'+🛡️':''}${atPeace(k,d)?' 🤝 fred!':''}`]}).concat([['no','Avbryt',1]])});
+  if(c!=='no')await battle(k,+c)}
+const aiPeace=(j,k)=>strength(j)<=strength(k)?rnd01()<.85:rnd01()<(S.diff==='hard'?.15:S.diff==='easy'?.6:.35);
+function makePeace(a,b){(S.peace=S.peace||[]).push({a,b,until:S.round+2});log(`🤝 ${S.players[a].name} och ${S.players[b].name} sluter fred i 3 rundor.`);toast(`🤝 Fred mellan ${S.players[a].name} och ${S.players[b].name}!`);sfx('right');if(!S.players[a].ai||!S.players[b].ai)medal('peace')}
+async function peaceMenu(p){const k=idx(p);const ps=S.players.map((q,j)=>j).filter(j=>j!==k&&!S.players[j].out&&!atPeace(k,j));
+  if(!ps.length){await ask({title:'🤝 Fred',text:'Du har redan fred med alla.',btns:[['ok','Okej']]});return}
+  const c=await ask({ch:p,title:'🤝 Fredsavtal',text:'Föreslå fred i 3 rundor. Den som anfaller sin fredspartner bötar 200 kr.',btns:ps.map(j=>[String(j),`${S.players[j].name} ⚔️${strength(j)}`]).concat([['no','Avbryt',1]])});
+  if(c==='no')return;const j=+c,q=S.players[j];S.peaceDone=true;let ok;
+  if(q.ai){ok=aiPeace(j,k);await ask({ch:q,title:ok?`${q.name} säger ja! 🤝`:`${q.name} säger nej`,text:ok?'Fred i 3 rundor.':`${q.name} vill inte sluta fred just nu.`,btns:[['ok','Okej']]})}
+  else{ok=(await ask({to:j,ch:q,title:`${q.name}, ett fredsförslag!`,text:`${hand(q.name)}${p.name} vill sluta fred i 3 rundor.`,btns:[['yes','Ja, fred!'],['no','Nej tack',1]]}))==='yes';if(!ONLINE)await ask({ch:p,title:ok?'Fred! 🤝':'Ingen fred',text:`Lämna tillbaka mobilen till ${p.name}.`,btns:[['ok','Okej']]})}
+  if(ok)makePeace(k,j);else log(`${q.name} tackar nej till fred.`)}
+async function aiMilitary(p){const k=idx(p),d=D();S.bar=S.bar||{};S.wall=S.wall||{};
+  if(p.money>d.build+400&&rnd01()<.5*P(p).war){const m=own(k).filter(i=>!S.mort[i]&&!S.bar[i]&&S.h[i]>=2).sort((a,b)=>TP[SQ[b].g]-TP[SQ[a].g]);if(m.length){S.bar[m[0]]=true;p.money-=BAR;log(`🪖 ${p.name} bygger en kasern i ${nm(m[0])}.`)}}
+  if(p.money>d.build+300&&rnd01()<.4){const m=own(k).filter(i=>S.h[i]>=4&&!S.wall[i]).sort((a,b)=>S.h[b]-S.h[a]);if(m.length){S.wall[m[0]]=true;p.money-=WALL;log(`🛡️ ${p.name} bygger en skyddsmur i ${nm(m[0])}.`)}}
+  const sa=strength(k);
+  const hs=S.players.map((q,j)=>j).filter(j=>!S.players[j].ai&&!S.players[j].out&&!atPeace(k,j));
+  if(hs.length&&rnd01()<.15){const j=hs.reduce((a,b)=>strength(a)>strength(b)?a:b);if(strength(j)>sa+3){const q=S.players[j];
+    const ans=await ask({to:j,ch:p,title:`🤝 Fredsförslag från ${p.name}`,text:`${solo()?'':`${hand(q.name)}`}${p.name} vill sluta fred med ${solo()?'dig':q.name} i 3 rundor.`,btns:[['yes','Ja, fred!'],['no','Nej tack',1]]});
+    if(ans==='yes')makePeace(k,j);else log(`${q.name} tackar nej till fred med ${p.name}.`)}}
+  if(S.atkDone||p.money<ATK+200||rnd01()>d.war*P(p).war)return;
+  const lead=S.players.map((q,j)=>j).filter(j=>j!==k&&!S.players[j].out).sort((a,b)=>worth(b)-worth(a))[0];
+  const ts=targets(k).filter(i=>!atPeace(k,S.own[i])).map(i=>({i,adv:sa-strength(S.own[i])-(S.wall&&S.wall[i]?3:0),v:S.h[i]*10+SQ[i].p/10+(S.own[i]===lead?15:0)})).filter(t=>t.adv>=(S.diff==='hard'?(S.h[t.i]>=3?-4:-2):S.diff==='easy'?2:(S.h[t.i]>=3?-1:0))).sort((a,b)=>b.v-a.v);
+  if(ts.length)await battle(k,ts[Math.floor(rnd01()*Math.min(3,ts.length))].i)}
+/* ---- hemliga uppdrag ---- */
+const MISSIONS=[['africa','Afrikaexperten','Äg 3 länder i Afrika',k=>own(k).filter(i=>SQ[i].c==='AF').length>=3],['europe','Europaresenären','Äg 4 länder i Europa',k=>own(k).filter(i=>SQ[i].c==='EU').length>=4],
+ ['americas','Amerikadrömmen','Äg 3 länder i Amerika',k=>own(k).filter(i=>SQ[i].c==='AM').length>=3],['asia','Asienkännaren','Äg Indien, Kina och Japan',k=>own(k).filter(i=>SQ[i].c==='AS').length>=3],
+ ['lm2','Byggmästaren','Äg 2 landmärken',k=>own(k).filter(i=>S.h[i]===5).length>=2],['cash','Spargrisen','Ha 3 000 kr kontant',k=>S.players[k].money>=3000],
+ ['color2','Färgkungen','Äg 2 hela färggrupper',k=>Object.keys(GC).filter(g=>fullGroup(g,k)).length>=2],['quiz3','Frågesportaren','Svara rätt på 3 bonusfrågor',k=>(S.players[k].qr||0)>=3],
+ ['war3','Strategen','Förstör 3 hus med militären',k=>(S.players[k].kills||0)>=3],['fly','Flygbolagsägaren','Äg båda flyglinjerna',k=>FLY.every(i=>S.own[i]===k)],['army','Supermakten','Ha militär styrka 12',k=>strength(k)>=12]];
+function checkMissions(){S.players.forEach((q,k)=>{if(q.out||q.mDone||!q.mission)return;const m=MISSIONS.find(x=>x[0]===q.mission);
+  if(m&&m[3](k)){q.mDone=true;q.money+=MB;log(`🎯 ${q.name} klarade sitt hemliga uppdrag "${m[1]}" och får ${MB} kr!`);toast(`🎯 <b>${q.name}</b> klarade uppdraget ${m[1]}! +${MB} kr`);sfx('win');if(!q.ai){medal('mission');confetti()}}})}
+
+/* ---- spelarens knappar ---- */
+const humanReady=()=>S&&!S.over&&!curP().ai&&!busy&&!aiRunning&&(remoteCtx||!isRemote(S.cur))&&(!ONLINE||HOST||S.players[S.cur].dev===MYDEV);
+function act(a){if(ONLINE&&!HOST){if(humanReady())send({t:'act',a});return}if(!humanReady())return;const p=curP();
+  if(a==='roll'&&S.phase==='roll')doRoll();
+  else if(a==='buy'&&S.phase==='buy'){buy(p,S.pending);S.phase='';afterLand();after()}
+  else if(a==='pass'&&S.phase==='buy'){sfx('tap');const i=S.pending;log(`${p.name} avstår från ${nm(i)}.`);S.phase='';busy=true;render();(async()=>{await auction(i);busy=false;afterLand();after()})()}
+  else if(a==='war'&&!S.atkDone&&S.phase!=='buy'){busy=true;render();(async()=>{await attackMenu(p);busy=false;after()})()}
+  else if(a==='peace'&&!S.peaceDone&&S.phase!=='buy'){busy=true;render();(async()=>{await peaceMenu(p);busy=false;after()})()}
+  else if(a==='atk'&&p.atk>0&&S.phase!=='buy'){busy=true;render();(async()=>{await sabotage(p);busy=false;after()})()}
+  else if(a==='end'&&S.phase==='end'){sfx('tap');endTurn()}
+  else if(a==='bail'&&p.jail&&S.phase==='roll'&&p.money>=50){p.money-=50;S.pot+=50;p.jail=0;sfx('pay');log(`${p.name} betalar 50 kr och får resa vidare.`);after()}
+  else if(a==='free'&&p.jail&&p.free){p.free--;p.jail=0;sfx('right');log(`${p.name} visar ${p.name==='Du'?'ditt':'sitt'} diplomatpass och reser vidare.`);after()}}
+
+/* ---- ritning ---- */
+const pip={1:[5],2:[1,9],3:[1,5,9],4:[1,3,7,9],5:[1,3,5,7,9],6:[1,3,4,6,7,9]};
+const dieHTML=v=>`<div class="die${rolling?' roll':''}">${[1,2,3,4,5,6,7,8,9].map(n=>`<span style="${pip[v].includes(n)?'':'visibility:hidden'}"></span>`).join('')}</div>`;
+function renderDice(){const d=document.querySelector('.dice');if(d)d.innerHTML=S.dice.map(dieHTML).join('')}
+const GLOBE=`<svg class="globe" viewBox="0 0 200 200" aria-hidden="true"><defs><clipPath id="gc"><circle cx="100" cy="100" r="78"/></clipPath>
+<radialGradient id="gg" cx=".35" cy=".3"><stop offset="0" stop-color="#6fd0ff"/><stop offset="1" stop-color="#1677b3"/></radialGradient></defs>
+<circle cx="100" cy="100" r="78" fill="url(#gg)"/><g clip-path="url(#gc)"><g class="land" fill="#5fcf6a">
+${[0,200].map(o=>`<path transform="translate(${o})" d="M30 55q15-12 30-2t5 25q-8 10-2 22t-8 30q-8 4-12-8t-10-25q-12-8-6-22t3-20zM95 50q18-8 40 0t25 15q-10 8-30 6t-20 20q8 18-4 38t-14 0q-6-20-14-30t4-30q-4-12 13-19zM150 120q15-4 22 4t-6 14q-14 4-20-6t4-12z"/>`).join('')}</g>
+<path d="M22 100h156M100 22v156" stroke="rgba(255,255,255,.25)" fill="none"/><ellipse cx="100" cy="100" rx="40" ry="78" stroke="rgba(255,255,255,.25)" fill="none"/></g>
+<circle cx="100" cy="100" r="92" fill="none" stroke="#fff" stroke-dasharray="4 6" opacity=".8"/>
+<g class="orbit"><text x="100" y="12" font-size="16" text-anchor="middle" transform="rotate(90 100 8)">✈️</text></g></svg>`;
+const nmFit=(n,base)=>{const L=Math.max(...n.split(/[\u00ad ]/).map(w=>w.length));return Math.min(base,Math.floor(94/(.56*L)))};
+function cellHTML(sq,i){const [r,c]=rc(i),o=S.own[i],corner=i%8===0,lv=S.h[i];
+  const toks=S.players.map((q,k)=>!q.out&&q.pos===i?charSVG(q.ch,q.col,`tok${k===moving?' hop':k===S.cur?' now':''}`):'').join('');
+  let inner;
+  if(sq.t==='p'){const hs='';inner=`<div class="strip" style="background:${GC[sq.g]}">${hs}</div>${nm(i).length>9?`<div class="flag sm">${sq.f}</div><div class="nm two">${sq.n}</div>`:`<div class="flag">${sq.f}</div><div class="nm" style="font-size:${nmFit(nm(i),21)}cqw">${nm(i)}</div>`}<div class="pr">${sq.p} kr</div>`}
+  else inner=`${corner?'':'<div class="strip" style="background:#d7e6f0"></div>'}<div class="flag">${sq.f}</div>${(()=>{const dn=sq.t==='fly'?'Flyg':sq.t==='start'?'Flygplats':sq.n;return `<div class="nm" style="font-size:${nmFit(dn,corner?19:21)}cqw">${dn}</div>`})()}${sq.s?`<div class="pr">${sq.s}</div>`:''}`;
+  const walled=sq.t==='p'&&S.wall&&S.wall[i];
+  const lit=S.phase==='buy'&&S.pending===i;if(S.strike&&S.strike[i]>=S.round)inner+='<span class="stk">🚫</span>';else if(S.ev&&S.ev.id==='boom'&&S.ev.i===i)inner+='<span class="stk">🔥</span>';
+  const occ=S.players.some(q=>!q.out&&q.pos===i);const pk=LP?(LP.includes(i)?' pick':' nopick'):'';
+  return `<button class="cell${corner?' corner':''}${S.mort[i]?' mort':''}${lit?' lit':''}${occ?' occ':''}${walled?' walled':''}${pk}" style="grid-area:${r}/${c}" data-sq="${i}" aria-label="${nm(i)}">${inner}${o>=0?`<span class="ownb" style="background:${S.players[o].col}"></span>`:''}</button>`}
+function midHTML(){const p=curP();let acts='',tools='';
+  if(LP)return `<div class="round">🚀 Rymdbasen</div><div class="who">${charSVG(p.ch,p.col)}<div class="bubble">Tryck på rutan du vill teleportera till. Rutor med mur 🛡️ är spärrade.</div></div><div class="acts"><button class="act alt" data-pick="-1">Avbryt</button></div>`;
+  if(!S.over){if(p.ai||isRemote(S.cur)||(ONLINE&&!HOST&&S.players[S.cur].dev!==MYDEV))acts=`<div class="round">${WAIT||p.name+' spelar…'}</div>`;
+  else{const dis=busy?' disabled':'';
+    if(S.phase==='buy'){const sq=SQ[S.pending];acts=`<button class="act pulse" data-act="buy"${dis}>Köp ${sq.p} kr</button><button class="act alt" data-act="pass"${dis}>Avstå</button>`}
+    else if(S.phase==='roll'&&p.jail)acts=`<button class="act" data-act="roll"${dis}>Slå dubbel</button><button class="act alt" data-act="bail"${dis||p.money<50?' disabled':''}>Betala 50</button>${p.free?`<button class="act alt" data-act="free"${dis}>Diplomatpass</button>`:''}`;
+    else if(S.phase==='roll')acts=`<button class="act${busy?'':' pulse'}" data-act="roll"${dis}>${S.doubles||p.extra===false&&0?'Slå igen!':'Slå tärningarna'}</button>`;
+    else if(S.phase==='end')acts=`<button class="act" data-act="end"${dis}>Avsluta tur</button>`;
+    if(S.phase!=='buy'){if(p.atk>0)tools+=`<button class="tool" data-act="atk"${dis} aria-label="Sabotagekort">⚡<small>${p.atk}</small></button>`;if(!S.atkDone)tools+=`<button class="tool" data-act="war"${dis} aria-label="Anfall">⚔️</button>`;if(!S.peaceDone)tools+=`<button class="tool" data-act="peace"${dis} aria-label="Fredsavtal">🤝</button>`}}}
+  return `<div class="round">Runda ${S.maxR?Math.min(S.round,S.maxR):S.round}${S.maxR?` av ${S.maxR}`:''} · ${DNAME[S.diff]||'Medel'} · 🏖️ ${S.pot} kr</div>${solo()?'':`<div class="turn" style="font:400 18px 'Lilita One',sans-serif;color:${p.col};text-shadow:0 1px 0 #fff">${p.name}s tur</div>`}
+  <div class="who">${charSVG(p.ch,p.col)}<div class="bubble${S.note?' card':''}">${S.note?'💌 '+S.note:(WAIT||S.log[0]||'')}</div></div>
+  <div class="drow"><div class="dice">${S.dice.map(dieHTML).join('')}</div>${tools}</div><div class="acts">${acts}</div>`}
+function ensureBoard(){if($('mc'))return;$('board').innerHTML=`<div class="mid">${GLOBE}<div class="mc" id="mc"></div></div><div id="blds"></div><div id="tokens"></div>`}
+let tokEl=[];
+/* ---- 3D-byggnader som står upp ur brädet, på gården innanför varje land ---- */
+const shade=(hex,f)=>{const n=parseInt(hex.slice(1),16),c=[n>>16,(n>>8)&255,n&255].map(v=>Math.max(0,Math.min(255,Math.round(v*f))));return '#'+c.map(v=>v.toString(16).padStart(2,'0')).join('')};
+function houseSVG(cx,col,b=58){const r=shade(col,.75);return `<g><ellipse cx="${cx+2}" cy="${b+.5}" rx="11" ry="2.2" fill="rgba(0,0,0,.22)"/>
+  <path d="M${cx+5} ${b-17}l6-3v17l-6 3z" fill="#d9c7a3"/><rect x="${cx-8}" y="${b-17}" width="13" height="17" fill="#fff8ec" stroke="#c9b48a" stroke-width=".8"/>
+  <rect x="${cx-4.5}" y="${b-8}" width="5" height="8" rx="1" fill="#8a5a33"/><rect x="${cx-7}" y="${b-14}" width="3.6" height="3.6" fill="#9bd4ff"/>
+  <path d="M${cx-10} ${b-16}L${cx-1.5} ${b-27}L${cx+7} ${b-16}z" fill="${col}" stroke="${r}" stroke-width=".8"/><path d="M${cx-1.5} ${b-27}l6-3 8.5 11-6 3z" fill="${r}"/></g>`}
+/* lodrät stapel för länderna på vänster och höger sida */
+function bldSVGv(i){const k=S.own[i],col=S.players[k].col,lv=S.h[i],sq=SQ[i],bar=S.bar&&S.bar[i];let g='';
+  if(bar)g+=`<g transform="translate(17 -40)"><ellipse cx="2" cy="58.5" rx="10" ry="2" fill="rgba(0,0,0,.22)"/><path d="M-8 58v-9l10-6 10 6v9z" fill="#5f7a35" stroke="#3f5221" stroke-width=".8"/><rect x="-2" y="51" width="6" height="7" fill="#2f3b1a"/><path d="M8 50V36" stroke="#5b4a2a" stroke-width="1.4"/><path d="M8 36h9l-2.5 3.5 2.5 3.5H8z" fill="${col}"/><path d="M0 46.5l1 2 2 .3-1.5 1.4.4 2-1.9-1-1.9 1 .4-2-1.5-1.4 2-.3z" fill="#ffd84d"/></g>`;
+  if(lv===5)g+=`<g><defs><radialGradient id="lmG${i}"><stop offset="0" stop-color="#fff3b0" stop-opacity=".95"/><stop offset=".6" stop-color="#ffd84d" stop-opacity=".45"/><stop offset="1" stop-color="#ffd84d" stop-opacity="0"/></radialGradient></defs><circle class="lmglow" cx="20" cy="42" r="19" fill="url(#lmG${i})"/><ellipse cx="20" cy="62.5" rx="18" ry="2.8" fill="rgba(0,0,0,.25)"/><path d="M3 62l3-6h28l3 6z" fill="#e3b21c" stroke="#b8860b" stroke-width=".8"/><text class="lmbob" x="20" y="57" font-size="40" text-anchor="middle">${sq.lm.e}</text><path d="M4 20l1.2 2.8 3.0.1-2.4 1.8.2 3.0-2.6-1.6-2.6 1.6.2-3.0-2.4-1.8 3.0-.1z" class="lmspark" fill="#ffd84d"/><path d="M36 26.6l1.0 2.4 2.5.1-2.0 1.5.2 2.5-2.2-1.4-2.2 1.4.2-2.5-2.0-1.5 2.5-.1z" class="lmspark" fill="#ffd84d"/><path d="M33 9.4l0.8 1.8 2.0.1-1.6 1.2.2 2.0-1.7-1.0-1.7 1.0.2-2.0-1.6-1.2 2.0-.1z" class="lmspark" fill="#ffd84d"/></g>`;
+  else if(lv>0){const bs=lv===1?[78]:lv===2?[54,78]:lv===3?[44,61,78]:[36,50,64,78];g+=bs.map(b=>houseSVG(18,col,b)).join('')}
+  return g}
+function bldSVG(i){const k=S.own[i],col=S.players[k].col,lv=S.h[i],sq=SQ[i],bar=S.bar&&S.bar[i],wall=S.wall&&S.wall[i];let g='';
+
+  if(lv===5)g+=`<g><defs><radialGradient id="lmG${i}"><stop offset="0" stop-color="#fff3b0" stop-opacity=".95"/><stop offset=".6" stop-color="#ffd84d" stop-opacity=".45"/><stop offset="1" stop-color="#ffd84d" stop-opacity="0"/></radialGradient></defs><ellipse class="lmglow" cx="52" cy="34" rx="30" ry="24" fill="url(#lmG${i})"/><ellipse cx="52" cy="58.5" rx="26" ry="3.2" fill="rgba(0,0,0,.25)"/><path d="M30 58l3.5-7h37l3.5 7z" fill="#e3b21c" stroke="#b8860b" stroke-width=".8"/><text class="lmbob" x="52" y="52" font-size="48" text-anchor="middle">${sq.lm.e}</text><path d="M20 11l1.5 3.5 3.8.1-3.0 2.2.2 3.8-3.2-2.0-3.2 2.0.2-3.8-3.0-2.2 3.8-.1z" class="lmspark" fill="#ffd84d"/><path d="M86 6l1.2 2.8 3.0.1-2.4 1.8.2 3.0-2.6-1.6-2.6 1.6.2-3.0-2.4-1.8 3.0-.1z" class="lmspark" fill="#ffd84d"/><path d="M84 31l0.9 2.1 2.2.1-1.8 1.4.2 2.2-2.0-1.2-2.0 1.2.2-2.2-1.8-1.4 2.2-.1z" class="lmspark" fill="#ffd84d"/></g>`;
+  else if(lv>0){const xs=lv===1?[46]:lv===2?[32,60]:lv===3?[22,46,70]:[16,36,56,76];g+=xs.map(x=>houseSVG(x,col)).join('')}
+  if(bar)g+=`<g transform="translate(${lv===5||lv>=3?84:80} 0)"><ellipse cx="2" cy="58.5" rx="10" ry="2" fill="rgba(0,0,0,.22)"/><path d="M-8 58v-9l10-6 10 6v9z" fill="#5f7a35" stroke="#3f5221" stroke-width=".8"/><path d="M-8 49l10-6 10 6" fill="none" stroke="#3f5221" stroke-width="1.2"/>
+    <rect x="-2" y="51" width="6" height="7" fill="#2f3b1a"/><path d="M8 50V30" stroke="#5b4a2a" stroke-width="1.4"/><path d="M8 30h11l-3 4 3 4H8z" fill="${col}"/><path d="M0 46.5l1 2 2 .3-1.5 1.4.4 2-1.9-1-1.9 1 .4-2-1.5-1.4 2-.3z" fill="#ffd84d"/></g>`;
+  return g}
+const bldKey={};
+function placeBuildings(){const lay=$('blds');if(!lay)return;const bd=$('board');
+  for(const i of COUNTRIES){const k=S.own[i],has=k>=0&&!S.players[k].out&&(S.h[i]>0||(S.bar&&S.bar[i]));let el=lay.querySelector(`[data-b="${i}"]`);
+    if(!has){if(el)el.remove();delete bldKey[i];continue}
+    const c=bd.querySelector(`.cell[data-sq="${i}"]`);if(!c)continue;const w=c.offsetWidth,h=c.offsetHeight,L=c.offsetLeft,T=c.offsetTop,side=(i>8&&i<16)||i>24,u=Math.min(w,h)*.92/104,bw=side?40*u:104*u,bh=side?80*u:60*u;
+    const key=[k,S.h[i],S.bar&&S.bar[i]?1:0,S.players[k].col,side?'v':'h'].join('|');
+    if(!el){el=document.createElement('div');el.className='bld';el.dataset.b=i;lay.appendChild(el)}
+    if(bldKey[i]!==key){const prev=bldKey[i];const lost=prev&&(+prev.split('|')[1]>S.h[i]);
+      el.innerHTML=`<div class="stand"><svg class="bsvg ${prev===undefined||!lost?'grow':'hit'}" viewBox="${side?'0 0 40 80':'0 0 104 60'}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}">${side?bldSVGv(i):bldSVG(i)}</svg></div>`;bldKey[i]=key}
+    else{const sv=el.querySelector('.bsvg');sv.setAttribute('width',bw.toFixed(1));sv.setAttribute('height',bh.toFixed(1))}
+    let x,y;if(i<8){x=L+w/2;y=T+1}else if(i<16){x=L+w+bw*.5+1;y=T+h*.5+bh*.5}else if(i<24){x=L+w/2;y=T+h+bh*.62}else{x=L-bw*.5-1;y=T+h*.5+bh*.5}
+    el.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;el.style.zIndex=Math.round(y)}}
+function placeTokens(){const lay=$('tokens');if(!lay)return;const groups={};
+  S.players.forEach((q,k)=>{if(!q.out)(groups[q.pos]=groups[q.pos]||[]).push(k)});
+  tokEl.slice(S.players.length).forEach(e=>e&&e.remove());tokEl.length=Math.min(tokEl.length,S.players.length);
+  S.players.forEach((q,k)=>{let el=tokEl[k];const key=q.ch+q.col;
+    if(!el||el.dataset.k!==key){if(el)el.remove();el=document.createElement('div');el.className='ptok';el.dataset.k=key;el.innerHTML=`<div class="stand">${charSVG(q.ch,q.col,'tsvg')}</div>`;lay.appendChild(el);tokEl[k]=el}
+    if(q.out){el.style.display='none';return}el.style.display='';
+    const c=$('board').querySelector(`.cell[data-sq="${q.pos}"]`);if(!c)return;
+    const g=groups[q.pos],j=g.indexOf(k),n=g.length,w=c.offsetWidth,h=c.offsetHeight,i=q.pos;
+    const sv=el.querySelector('.tsvg');const tw=w*(i%8===0?(n===1?.4:.33):(n===1?.47:n===2?.42:.36));sv.style.width=tw.toFixed(1)+'px';
+    const L=c.offsetLeft,T=c.offsetTop,sp=(j-(n-1)/2)*tw*.62;let x=L+w/2+sp,y=T+h*.97;
+    el.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;el.style.zIndex=Math.round(y);
+    el.classList.toggle('walk',k===moving);el.classList.toggle('now',k===S.cur&&k!==moving)})}
+let cellCache=[];
+function render(){if(!S)return;ensureBoard();const bd=$('board');
+  for(let i=0;i<N;i++){const h=cellHTML(SQ[i],i),old=bd.querySelector(`.cell[data-sq="${i}"]`);if(old&&cellCache[i]===h)continue;if(old)old.outerHTML=h;else bd.insertAdjacentHTML('afterbegin',h);cellCache[i]=h}$('mc').innerHTML=midHTML();$('evbar').innerHTML=S.ev&&!S.over?`🌍 <b>Världshändelse:</b> ${S.ev.x}`:'';placeBuildings();placeTokens();publish();
+  $('players').innerHTML=S.players.map((q,k)=>{const n=S.own.filter(o=>o===k).length;
+    return `<div class="pc${k===S.cur?' cur':''}${q.out?' out':''}" style="--c:${q.col}" data-pc="${k}">${charSVG(q.ch,q.col)}<span class="money">${q.out?'Konkurs':Math.floor(q.money)+' kr'}</span>
+    <small>${q.name}${q.ai&&P(q).n?' ('+P(q).n+')':''} · ${n} ${n===1?'land':'länder'} · ⚔️${strength(k)}${q.un?' · 🇺🇳'+q.un:''}${q.jail?' · 🛂':''}${q.free?' · 🛂pass':''}${q.atk?' · ⚡'+q.atk:''}</small></div>`}).join('');
+  S.players.forEach((q,k)=>{const d=Math.floor(q.money)-Math.floor(lastMoney[k]??q.money);if(d&&!q.out)floatAt(document.querySelector(`[data-pc="${k}"]`),(d>0?'+':'')+d+' kr',d>0?'#5ee6a0':'#ff8a8a')});
+  lastMoney=S.players.map(q=>q.money);
+  const vw=viewer(),mine=S.own.map((o,i)=>o===vw?i:-1).filter(i=>i>=0);
+  $('mineH').innerHTML=solo()?'Dina länder':`${S.players[vw].name}s länder`;
+  $('mine').innerHTML=mine.length?mine.map(i=>{const sq=SQ[i],lv=S.h[i];return `<button class="chip" data-sq="${i}"><i style="background:${sq.g?GC[sq.g]:'#9fb7c9'}"></i>${sq.f} ${nm(i)}<em>${S.mort[i]?'pantsatt':lv===5?sq.lm.e+' landmärke':lv?lv+' hus':rent(i)+' kr'}</em></button>`}).join('')
+    :'<p class="empty">Inga länder ännu. Landa på ett ledigt land för att köpa det.</p>';
+  const mq=S.players[vw],ms=MISSIONS.find(x=>x[0]===mq.mission);
+  $('mission').innerHTML=!ms?'':mq.mDone?`✅ <b>${ms[1]}</b> – klart! +${MB} kr`:(solo()||S.showM||ONLINE)?`<b>${ms[1]}:</b> ${ms[2]}. Belöning ${MB} kr.${solo()?'':'<br><button class="btn" data-mis="0">Dölj</button>'}`:`<button class="btn" data-mis="1">Visa ${mq.name}s uppdrag</button>`;
+  $('log').innerHTML=S.log.slice(0,8).map(m=>`<li>${m}</li>`).join('');
+  const ds=S.ds,ex=s=>(6-Math.abs(s-7))/36*100;
+  $('dstat').innerHTML=!ds||!ds.n?'<p class="empty">Inga slag än.</p>':`<p class="dsn">${ds.n} slag i det här spelet · dubbel ${Math.round(ds.d/ds.n*100)} % (förväntat 17 %)</p>`+
+    [2,3,4,5,6,7,8,9,10,11,12].map(s=>{const pc=ds.s[s]/ds.n*100;return `<div class="dsr"><span>${s}</span><div class="dsb"><i style="width:${Math.min(100,pc/20*100).toFixed(1)}%"></i><b style="left:${(ex(s)/20*100).toFixed(1)}%"></b></div><em>${Math.round(pc)} %</em></div>`}).join('')+
+    `<p class="dsn">Strecket visar hur ofta summan kommer i genomsnitt. 7 är vanligast eftersom den kan slås på flest sätt (1+6, 2+5, 3+4 …). Ju fler slag, desto närmare strecket hamnar staplarna.</p>`}
+
+/* ---- bud ---- */
+let offerAmt=0;
+const housesIn=i=>SQ[i].t==='p'&&groupIdx(SQ[i].g).some(j=>S.h[j]);
+function canOffer(i){const o=S.own[i];if(!humanReady()||o<0||o===S.cur||S.players[o].out||S.phase==='buy')return false;return !housesIn(i)&&!(S.offered||[]).includes(i)}
+function offerBlock(i){const o=S.own[i];if(!S||S.over||o<0||o===S.cur||curP().ai)return '';
+  if(housesIn(i))return '<p class="note2">Det finns hus i den här färggruppen, så länderna kan inte säljas just nu.</p>';
+  if((S.offered||[]).includes(i))return '<p class="note2">Du har redan lagt ett bud på det här landet den här turen.</p>';
+  if(!canOffer(i))return '<p class="note2">Du kan lägga bud under din egen tur.</p>';
+  const p=curP(),sq=SQ[i];if(!offerAmt)offerAmt=Math.max(10,Math.min(Math.floor(p.money/10)*10,Math.round(sq.p*1.3/10)*10));
+  return `<div class="offer"><div class="lbl">Lägg ett bud till ${S.players[o].name}</div><div class="step"><button data-s="o-50">−50</button><button data-s="o-10">−10</button><output>${offerAmt} kr</output><button data-s="o10">+10</button><button data-s="o50">+50</button></div>
+  <button class="big" data-s="offer"${offerAmt>p.money?' disabled':''}>Skicka bud</button></div>`}
+function askUI({ch,title,text,btns}){return new Promise(res=>{$('askCard').innerHTML=`${ch?`<div style="width:90px;margin:0 auto">${charSVG(ch.ch,ch.col,'')}</div>`:''}<h2>${title}</h2><p>${text}</p>${btns.map(([k,l,alt])=>`<button class="big${alt?' alt':''}" data-k="${k}">${l}</button>`).join('')}`;
+  $('ovAsk').hidden=false;$('askCard').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;$('ovAsk').hidden=true;sfx('tap');res(b.dataset.k)}})}
+function ask(spec){const to=spec.to??(S?S.cur:0);if(isRemote(to))return remote('ask',to,spec);return askUI(spec)}
+function aiAccept(k,i,amt,b,friendly=false){const sq=SQ[i],d=D();let need=sq.p*(S.mort[i]?.6:1)*d.sell;
+  if(sq.g){const g=groupIdx(sq.g);if(fullGroup(sq.g,k))need*=3;else if(g.filter(j=>S.own[j]===k).length>=2)need*=1.4;if(g.every(j=>j===i||S.own[j]===b)&&!friendly)need*=d.block}
+  else if(FLY.every(j=>j===i||S.own[j]===b))need*=1.3;
+  need=Math.ceil(need/10)*10;if(amt>=need)return{ok:true};if(amt>=need*.65)return{ok:false,counter:need};return{ok:false}}
+function transfer(i,from,to,amt){const T=S.players[to];T.money-=amt;S.players[from].money+=amt;S.own[i]=to;
+  log(`${T.name} köper ${nm(i)} av ${obj(from)} för ${amt} kr!`);sfx('buy');if(!T.ai)medal('deal');checkOwn(to);render();
+  const c=document.querySelector(`.cell[data-sq="${i}"]`);if(c){const r=c.getBoundingClientRect();confetti(r.left+r.width/2,r.top+r.height/2,40)}}
+async function makeOffer(i,amt){const b=S.cur,buyer=curP(),k=S.own[i],seller=S.players[k];busy=true;(S.offered=S.offered||[]).push(i);
+  log(`${buyer.name} bjuder ${amt} kr för ${nm(i)}.`);sfx('card');render();
+  if(seller.ai){await sleep(700);const r=aiAccept(k,i,amt,b);
+    if(r.ok){transfer(i,k,b,amt);await ask({ch:seller,title:`${seller.name} säger ja!`,text:`${nm(i)} är ${solo()?'ditt':buyer.name+'s'} för ${amt} kr.`,btns:[['ok','Toppen!']]})}
+    else if(r.counter&&buyer.money>=r.counter){const ans=await ask({ch:seller,title:`${seller.name} vill ha mer`,text:`${seller.name} kan tänka sig att sälja ${nm(i)} för ${r.counter} kr.`,btns:[['yes',`Köp för ${r.counter} kr`],['no','Nej tack',1]]});
+      if(ans==='yes')transfer(i,k,b,r.counter);else log(`${buyer.name} tackar nej till motbudet.`)}
+    else{log(`${seller.name} vill inte sälja ${nm(i)}.`);await ask({ch:seller,title:`${seller.name} säger nej`,text:r.counter?`${seller.name} vill ha ${r.counter} kr, och så mycket har ${solo()?'du':buyer.name} inte.`:`${seller.name} vill inte sälja ${nm(i)} för ${amt} kr. Försök med ett högre bud en annan tur!`,btns:[['ok','Okej']]})}}
+  else{const ans=await ask({to:k,ch:seller,title:`${seller.name}, du har fått ett bud!`,text:`${hand(seller.name)}${buyer.name} vill köpa ${nm(i)} för ${amt} kr.`,btns:[['yes',`Sälj för ${amt} kr`],['no','Nej tack',1]]});
+    if(ans==='yes')transfer(i,k,b,amt);else log(`${seller.name} vill inte sälja ${nm(i)}.`);
+    if(!ONLINE)await ask({ch:buyer,title:ans==='yes'?'Affären är klar!':'Inget köp den här gången',text:`Lämna tillbaka mobilen till ${buyer.name}.`,btns:[['ok','Okej']]});else toast(ans==='yes'?`🤝 ${seller.name} sålde ${nm(i)} till ${buyer.name}!`:`${seller.name} ville inte sälja ${nm(i)}.`)}
+  busy=false;after()}
+async function aiOffer(p){const k=idx(p),d=D();if(rnd01()>d.offer*P(p).trade)return;S.aiOff=S.aiOff||{};
+  for(const g of Object.keys(GC)){const gi=groupIdx(g);if(gi.filter(j=>S.own[j]===k).length!==gi.length-1||gi.some(j=>S.h[j]))continue;
+    const j=gi.find(x=>S.own[x]!==k),o=S.own[j];if(o<0||S.players[o].out)continue;const key=k+'-'+j;if(S.aiOff[key]&&S.round-S.aiOff[key]<3)continue;
+    const amt=Math.round(SQ[j].p*d.bid/10)*10;if(p.money-amt<120)continue;S.aiOff[key]=S.round;
+    log(`${p.name} bjuder ${amt} kr för ${nm(j)}.`);sfx('card');render();await sleep(500);
+    if(S.players[o].ai){const r=aiAccept(o,j,amt,k,S.diff!=='easy');if(r.ok)transfer(j,o,k,amt);else log(`${S.players[o].name} vill inte sälja ${nm(j)}.`)}
+    else{const t=S.players[o];const ans=await ask({to:o,ch:p,title:`Bud från ${p.name}!`,text:`${solo()?'':`${hand(t.name)}`}${p.name} vill köpa ${solo()?'ditt':t.name+'s'} ${nm(j)} för ${amt} kr. Tänk på att ${p.name} redan äger de andra två länderna i samma färg!`,btns:[['yes',`Sälj för ${amt} kr`],['no','Nej tack',1]]});
+      if(ans==='yes')transfer(j,o,k,amt);else log(`${t.name} vill inte sälja ${nm(j)}.`)}
+    render();return}}
+
+/* ---- landkort ---- */
+let sheetI=-1;
+function openSheet(i){if(i!==sheetI)offerAmt=0;sheetI=i;const sq=SQ[i];if(sq.t!=='p'&&sq.t!=='fly'){showInfo(sq);return}
+  const o=S.own[i],head=sq.g?GC[sq.g]:'#4a9fd1',lv=S.h[i],mineNow=o===S.cur&&humanReady(),p=curP(),you=o>=0&&!S.players[o].ai&&solo();let rows;
+  if(sq.t==='fly')rows=`<tr${o>=0&&rent(i)===25?' class="on"':''}><td>En flyglinje</td><td>25 kr</td></tr><tr${o>=0&&rent(i)===75?' class="on"':''}><td>Båda flyglinjerna</td><td>75 kr</td></tr>`;
+  else{const b=Math.round(sq.p/10),full=o>=0&&fullGroup(sq.g,o);rows=[['Besöksavgift',b,o>=0&&!lv&&!full],['Hela färggruppen',b*2,o>=0&&!lv&&full],['1 hus',b*5,lv===1],['2 hus',b*14,lv===2],['3 hus',b*30,lv===3],['4 hus',b*42,lv===4],[`${sq.lm.e} ${sq.lm.n}`,b*70,lv===5]]
+    .map(([t,v,on])=>`<tr${on?' class="on"':''}><td>${t}</td><td>${v} kr</td></tr>`).join('')+`<tr><td>Ett hus kostar</td><td>${hcost(i)} kr${hcost(i)<HC[sq.g]?' (rea!)':''}</td></tr>`}
+  let btns='';
+  if(mineNow&&sq.t==='p'){const hc=hcost(i);
+    btns+=`<button class="big" data-s="build"${canBuild(i)&&p.money>=hc?'':' disabled'}>${lv===4?'Bygg '+sq.lm.n:'Bygg hus'} (${hc})</button><button class="big alt" data-s="sell"${canSell(i)?'':' disabled'}>Sälj (+${HC[sq.g]/2})</button>`}
+  if(mineNow&&sq.t==='p'){const hb=S.bar&&S.bar[i],hw=S.wall&&S.wall[i];btns+=`<button class="big alt" data-s="bar"${!hb&&S.h[i]>=2&&p.money>=BAR?'':' disabled'}>🪖 ${hb?'Kasern byggd':S.h[i]<2?'Kasern: 2 hus krävs':'Kasern ('+BAR+')'}</button><button class="big alt" data-s="wall"${!hw&&S.h[i]>=4&&p.money>=WALL?'':' disabled'}>🛡️ ${hw?'Mur byggd':S.h[i]<4?'Mur: 4 hus krävs':'Mur ('+WALL+')'}</button>`}
+  if(canAttack(i))btns+=`<button class="big" data-s="attack">⚔️ Anfall (${ATK} kr)</button>`;
+  if(mineNow){
+    btns+=S.mort[i]?`<button class="big alt" data-s="unmort"${p.money>=Math.ceil(sq.p*.55)?'':' disabled'}>Lös in (${Math.ceil(sq.p*.55)})</button>`:`<button class="big alt" data-s="mort"${canMort(i)?'':' disabled'}>Pantsätt (+${sq.p/2})</button>`}
+  const owner=o<0?`Till salu för ${sq.p} kr`:`Ägs av ${you?'dig':S.players[o].name}${S.mort[i]?' · pantsatt':''}`;
+  const hint=o>=0&&!S.players[o].ai&&!mineNow&&!S.over?'<p style="margin:10px 0 0;font-size:14px">Ägaren kan bygga och pantsätta under sin egen tur.</p>':sq.t==='p'&&mineNow&&!fullGroup(sq.g,o)?'<p style="margin:10px 0 0;font-size:14px">Äg alla tre länder i samma färg för att kunna bygga.</p>':'';
+  $('sheet').innerHTML=`<div class="sh-head" style="background:${head}"><span>${sq.f}</span>${nm(i)}</div>${sq.g?`<div class="tier" style="background:${head}">${TIER[sq.g]}</div>`:''}<p>${owner}</p>${sq.t==='p'?`<p style="font-size:14px;margin:-6px 0 10px">⚔️ Militär: ${TP[sq.g]}${S.bar&&S.bar[i]?' + 3 🪖 kasern':''}${S.wall&&S.wall[i]?' · 🛡️ mur (+3 i försvar)':''}</p>`:''}<table class="rt">${rows}</table>${hint}${offerBlock(i)}
+  ${btns?`<div class="sh-acts">${btns}</div>`:''}<button class="big alt" data-s="close">Stäng</button>`;$('ovSheet').hidden=false}
+function showInfo(sq){const t={casino:'Satsa 50–200 kr och slå en tärning: 4–6 dubblar insatsen, 1–3 förlorar den.',treasure:'Välj en av tre skattkistor: en stor skatt, en liten skatt – eller en arg krabba som tar 50 kr. Skatterna är större på svårare nivå.',bazaar:'Köp specialkort: FN-kort 120 kr, sabotagekort 100 kr eller diplomatpass 80 kr.',space:'Betala 100 kr och teleportera dig till valfri ruta på brädet. Rutor med mur går inte att teleportera till.',start:'Passerar eller landar du här får du 200 kr.',jail:'Hit skickas den som tappat passet. Bara på besök? Då händer inget.',free:`Landa här och ta hela Semesterkassan (just nu ${S.pot} kr).`,storm:'Landar du här tappar du passet och skickas till Passkontrollen.',card:'Dra ett vykort – det kan vara tur, otur eller en bonusfråga.',tax:'Betala 100 kr till Semesterkassan.'}[sq.t];
+  $('sheet').innerHTML=`<div class="sh-head" style="background:var(--sky)"><span>${sq.f}</span>${sq.n.replace(/­/g,'')}</div><p>${t}</p><button class="big alt" data-s="close">Stäng</button>`;$('ovSheet').hidden=false}
+$('sheet').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;const a=b.dataset.s,i=sheetI;
+  if(a==='close'){$('ovSheet').hidden=true;return}
+  if(/^o-?\d+$/.test(a)){offerAmt=Math.max(10,Math.min(Math.floor(curP().money/10)*10,offerAmt+ +a.slice(1)));openSheet(i);return}
+  if(ONLINE&&!HOST){if(humanReady()){send({t:'sheet',a,i,amt:offerAmt});if(a==='attack'||a==='offer')$('ovSheet').hidden=true}return}
+  sheetAct(a,i)});
+function sheetAct(a,i){const sq=SQ[i],p=curP();
+  if(a==='attack'){if(canAttack(i)){$('ovSheet').hidden=true;busy=true;render();(async()=>{await battle(S.cur,i);busy=false;after()})()}return}
+  if(a==='offer'){if(canOffer(i)&&offerAmt>=10&&offerAmt<=curP().money){$('ovSheet').hidden=true;makeOffer(i,offerAmt)}return}
+  if(!humanReady()||S.own[i]!==S.cur)return;const who=p.name;
+  if(a==='build'&&canBuild(i)&&p.money>=hcost(i)){p.money-=hcost(i);S.h[i]++;if(S.h[i]===5){sfx('win');log(`${sq.lm.e} ${who} bygger ${sq.lm.n} i ${nm(i)}!`);toast(`${sq.lm.e} <b>${sq.lm.n}</b> står klart!`);checkOwn(S.cur);S.newLm=i;setTimeout(()=>{if(S.newLm===i)S.newLm=-1},800);confetti(innerWidth/2,innerHeight/3,50);medal('landmark')}else{sfx('buy');log(`${who} bygger ett hus i ${nm(i)}.`)}}
+  else if(a==='sell'&&canSell(i)){S.h[i]--;p.money+=HC[sq.g]/2;sfx('pay');log(`${who} säljer ett hus i ${nm(i)}.`)}
+  else if(a==='bar'&&sq.t==='p'&&!(S.bar&&S.bar[i])&&S.h[i]>=2&&p.money>=BAR){(S.bar=S.bar||{})[i]=true;p.money-=BAR;sfx('buy');log(`🪖 ${who} bygger en kasern i ${nm(i)}.`)}
+  else if(a==='wall'&&sq.t==='p'&&!(S.wall&&S.wall[i])&&S.h[i]>=4&&p.money>=WALL){(S.wall=S.wall||{})[i]=true;p.money-=WALL;sfx('buy');log(`🛡️ ${who} bygger en skyddsmur i ${nm(i)}.`)}
+  else if(a==='mort'&&canMort(i)){S.mort[i]=true;p.money+=sq.p/2;sfx('pay');log(`${who} pantsätter ${nm(i)} och får ${sq.p/2} kr.`)}
+  else if(a==='unmort'&&S.mort[i]&&p.money>=Math.ceil(sq.p*.55)){p.money-=Math.ceil(sq.p*.55);S.mort[i]=false;sfx('buy');log(`${who} löser in ${nm(i)}.`)}
+  after();if(!remoteCtx)openSheet(i)}
+
+/* ---- slut ---- */
+function gameOver(){S.over=true;if(!ONLINE)store.del('jr_game3');render();
+  const rank=S.players.map((q,k)=>({q,k,w:q.out?-1:worth(k)})).sort((a,b)=>b.w-a.w),top=rank[0].q;
+  if(S.players.filter(q=>!q.ai).length>=2)medal('multi');
+  if(!top.ai&&!isRemote(rank[0].k)){if(S.fast)medal('fast');if(S.players.some(q=>q.ai)||S.players.filter(q=>!q.ai).length>1)medal('win');if(S.diff==='hard'&&S.players.some(q=>q.ai))medal('winhard')}
+  showEnd()}
+function showEnd(){const rank=S.players.map((q,k)=>({q,k,w:q.out?-1:worth(k)})).sort((a,b)=>b.w-a.w),one=solo(),top=rank[0].q,win=!top.ai;
+  if(win){sfx('win');confetti(innerWidth/2,innerHeight/3,160);setTimeout(()=>confetti(innerWidth/4,innerHeight/2,80),500);setTimeout(()=>confetti(innerWidth*.75,innerHeight/2,80),900)}else sfx('jail');
+  $('endCard').innerHTML=`<h2 style="color:${win?'var(--p)':'var(--ink)'}">${win?(one?'Du vann! 🏆':`${top.name} vann! 🏆`):'Resan är slut'}</h2>
+  <p>${win?(one?'Du är världens rikaste resenär!':`${top.name} är världens rikaste resenär!`):S.players.every(q=>q.ai||q.out)?'Reskassan tog slut. Bättre lycka nästa resa!':`${top.name} blev rikast.`}</p>
+  <ol class="rank">${rank.map((r,n)=>`<li>${n+1}. ${charSVG(r.q.ch,r.q.col,'')}${r.q.name}<span>${r.q.out?'Konkurs':Math.floor(r.w)+' kr'}</span></li>`).join('')}</ol>
+  <p style="font-size:14px">Värde = pengar + länder + hus.</p><button class="big" id="againBtn">Spela igen</button>`;
+  $('ovEnd').hidden=false;$('againBtn').onclick=()=>{$('ovEnd').hidden=true;if(ONLINE)leaveOnline();openMenu()}}
+
+/* ---- meny ---- */
+let optDiff=store.get('jr_diff')||'medium',optAI=store.get('jr_ai')??2,optLen=store.get('jr_len')??20,optNH=store.get('jr_nh')||1;
+let optHum=store.get('jr_hum')||[];for(let k=0;k<4;k++)if(!optHum[k])optHum[k]={name:'Spelare '+(k+1),ch:CH[k].id};
+let setAI=()=>{};
+function seg(id,val,set){const el=$(id);const paint=()=>el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==String(val)));paint();
+  el.onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;val=isNaN(+b.dataset.v)?b.dataset.v:+b.dataset.v;set(val);paint();sfx('tap')};return v=>{val=v;paint()}}
+function saveHum(){store.set('jr_hum',optHum);store.set('jr_nh',optNH)}
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function renderHumans(){const one=optNH===1;
+  $('humans').innerHTML=optHum.slice(0,optNH).map((h,k)=>`<div class="hum" style="--c:${PC[k]}">${one?'<div class="lbl" style="margin:0">Välj din figur</div>':`<input data-h="${k}" maxlength="14" aria-label="Namn för spelare ${k+1}" value="${esc(h.name)}">`}
+   <div class="chars">${CH.map(c=>{const ok=unlocked(c);return `<button data-h="${k}" data-c="${c.id}" aria-label="${c.n}${ok?'':' (låst)'}" aria-pressed="${h.ch===c.id}"${ok?'':' disabled'}>${charSVG(c.id,ok?PC[k]:'#9aa7b5','')}${ok?'':`<span class="lk">🔒${c.need}</span>`}</button>`}).join('')}</div></div>`).join('');
+  if(optNH+optAI>4)optAI=4-optNH;if(optNH+optAI<2)optAI=2-optNH;setAI(optAI);store.set('jr_ai',optAI);
+  $('segAI').querySelectorAll('button').forEach(b=>{const v=+b.dataset.v;b.disabled=optNH+v>4||optNH+v<2});
+  }
+$('humans').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(!b)return;const k=+b.dataset.h,c=b.dataset.c;
+  const other=optHum.slice(0,optNH).findIndex((h,j)=>j!==k&&h.ch===c);if(other>=0)optHum[other].ch=optHum[k].ch;optHum[k].ch=c;saveHum();renderHumans();sfx('tap')});
+$('humans').addEventListener('input',e=>{const k=e.target.dataset.h;if(k==null)return;optHum[+k].name=e.target.value;saveHum()});
+seg('segDiff',optDiff,v=>{optDiff=v;store.set('jr_diff',v)});
+setAI=seg('segAI',optAI,v=>{optAI=v;store.set('jr_ai',v);renderHumans()});
+seg('segH',optNH,v=>{optNH=v;const used=[];optHum.slice(0,v).forEach(h=>{if(used.includes(h.ch))h.ch=CH.map(c=>c.id).find(c=>!used.includes(c));used.push(h.ch)});saveHum();renderHumans()});
+seg('segLen',optLen,v=>{optLen=v;store.set('jr_len',v)});
+renderHumans();
+const humansCfg=()=>optHum.slice(0,optNH).map((h,k)=>({name:h.name.trim()||'Spelare '+(k+1),ch:h.ch}));
+function openMenu(){$('medalBtn').textContent=`🏅 Medaljer (${medalCount()}/${MEDALS.length})`;renderHumans();$('contBtn').hidden=!store.get('jr_game3');$('ovMenu').hidden=false}
+$('newBtn').onclick=()=>{if(ONLINE)leaveOnline();$('ovMenu').hidden=true;ac();musPlay();sfx('start');newGame(humansCfg(),optAI,optLen,optDiff)};
+$('contBtn').onclick=()=>{if(ONLINE)leaveOnline();const s=store.get('jr_game3');if(!s)return;S=s;S.note='';S.pick=null;busy=false;aiRunning=false;lastMoney=S.players.map(p=>p.money);$('ovMenu').hidden=true;
+  if(!S.phase)S.phase='end';render();if(curP().ai)aiTurn();else if(!solo())showPass()};
+$('menuBtn').onclick=openMenu;$('mission').addEventListener('click',e=>{const b=e.target.closest('[data-mis]');if(!b||!S)return;S.showM=b.dataset.mis==='1';sfx('tap');render()});$('medalBtn').onclick=()=>{sfx('tap');showMedals()};$('rulesBtn').onclick=()=>$('ovRules').hidden=false;$('rulesClose').onclick=()=>$('ovRules').hidden=true;
+document.addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(a){act(a.dataset.act);return}
+  const pb=e.target.closest('[data-pick]');if(pb&&pickRes){pickRes(-1);return}
+  const c=e.target.closest('[data-sq]');if(c&&S&&LP&&pickRes){const i=+c.dataset.sq;if(LP.includes(i))pickRes(i);else{sfx('wrong');toast(S.wall&&S.wall[i]?'🛡️ Där finns en mur – du kan inte teleportera dit!':'Välj en annan ruta.')}return}
+  if(c&&S){sfx('tap');openSheet(+c.dataset.sq)}});
+for(const o of ['ovSheet','ovRules'])$(o).addEventListener('click',e=>{if(e.target.id===o)$(o).hidden=true});
+document.addEventListener('visibilitychange',()=>{if(AC){document.hidden?AC.suspend().catch(()=>{}):AC.resume().catch(()=>{})}});
+
+/* ===================== ONLINE (Firebase Realtime Database) =====================
+   Värdens mobil kör hela spelet. De andra mobilerna visar brädet och skickar sina val.
+   rooms/KOD/meta    {host, started, hostOnline}
+   rooms/KOD/lobby   {enhet: {name, ch, t}}
+   rooms/KOD/state   spelets tillstånd som JSON-text (skrivs av värden)
+   rooms/KOD/inbox   drag och svar från spelarna till värden
+   rooms/KOD/prompts frågor från värden till en viss spelares mobil */
+const FIREBASE_CONFIG={apiKey:"AIzaSyBB38p27cuGgJXETEio4Ov0FBwkS1qq0yE",authDomain:"jorden-runt-61984.firebaseapp.com",databaseURL:"https://jorden-runt-61984-default-rtdb.europe-west1.firebasedatabase.app",projectId:"jorden-runt-61984",storageBucket:"jorden-runt-61984.firebasestorage.app",messagingSenderId:"248289878054",appId:"1:248289878054:web:8dd95dbc38b68035b9c6e7"};
+let ONLINE=false,HOST=false,ROOM=null,FB=null,remoteCtx=false,WAIT=null,FX=[],lastFx=0,endShown=false,meta=null,unsub=[],LOB={},HOSTOFF=false;
+let lAI=0,lDiff=optDiff,lLen=optLen,oName=store.get('jr_oname')||'',oCh=store.get('jr_och')||'katt';
+const MYDEV=(()=>{let d=store.get('jr_dev');if(!d){d=Math.random().toString(36).slice(2,10)+Date.now().toString(36);store.set('jr_dev',d)}return d})();
+const mySeat=()=>S?S.players.findIndex(q=>!q.ai&&q.dev===MYDEV):-1;
+const isRemote=k=>ONLINE&&HOST&&!!S&&!!S.players[k]&&!S.players[k].ai&&S.players[k].dev!==MYDEV;
+const hand=n=>ONLINE?'':`Lämna mobilen till ${n}. `;
+function fxPush(kind,v,a){if(!(ONLINE&&HOST))return;FX.push({id:Date.now()*100+(FX.length%100),kind,v,a:a??null});if(FX.length>25)FX.shift();publish()}
+let pubT=null,lastPub='';
+function publish(){if(!(ONLINE&&HOST&&S&&FB&&ROOM))return;if(pubT)return;pubT=setTimeout(()=>{pubT=null;if(!S)return;
+  const o={...S,log:S.log.slice(0,12),_ui:{busy,aiRunning,rolling,moving,wait:WAIT},_fx:FX};const str=JSON.stringify(o);if(str===lastPub)return;lastPub=str;
+  FB.set(R('state'),str).catch(()=>{})},110)}
+const R=p=>FB.ref(FB.db,`rooms/${ROOM}/${p}`);
+async function fbInit(){if(FB)return FB;if(!FIREBASE_CONFIG)throw new Error('Firebase saknas');
+  const [app,db]=await Promise.all([import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js'),import('https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js')]);
+  FB={...db,db:db.getDatabase(app.initializeApp(FIREBASE_CONFIG))};return FB}
+function send(m){if(!FB||!ROOM)return;FB.push(R('inbox'),{...m,from:MYDEV,ts:Date.now()}).catch(()=>{})}
+/* värden frågar en spelare på en annan mobil */
+const pend={};
+function remote(kind,k,spec){const q=S.players[k],id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);WAIT=`Väntar på ${q.name}…`;render();
+  FB.set(R(`prompts/${id}`),{to:q.dev,kind,spec:JSON.stringify(spec)}).catch(()=>{});
+  return new Promise(res=>{pend[id]=v=>{WAIT=null;FB.remove(R(`prompts/${id}`)).catch(()=>{});render();res(v)}})}
+function hostMsg(m){if(!S||!m)return;if(m.t==='answer'){const r=pend[m.id];if(r){delete pend[m.id];r(m.val)}return}
+  if(S.over||!S.players[S.cur]||S.players[S.cur].dev!==m.from)return;
+  remoteCtx=true;try{if(m.t==='act')act(m.a);else if(m.t==='sheet'){sheetI=m.i;offerAmt=m.amt||0;sheetAct(m.a,m.i)}}finally{remoteCtx=false}}
+function listenInbox(){FB.remove(R('inbox')).catch(()=>{}).then(()=>{unsub.push(FB.onChildAdded(R('inbox'),sn=>{const m=sn.val();FB.remove(sn.ref).catch(()=>{});hostMsg(m)}))})}
+/* spelarmobilen */
+const handled={};
+async function clientPrompt(id,p){if(!p||p.to!==MYDEV||handled[id])return;handled[id]=1;let sp;try{sp=JSON.parse(p.spec)}catch(e){return}let v=1;
+  if(p.kind==='ask')v=await askUI(sp);else if(p.kind==='quiz')v=await quizUI(sp);else if(p.kind==='wheel')await wheelUI(sp);else if(p.kind==='battle')await battleShow(...sp);else if(p.kind==='pick')v=await pickUI(sp);
+  send({t:'answer',id,val:v??1})}
+function clientState(str){if(!str)return;let o;try{o=JSON.parse(str)}catch(e){return}const u=o._ui||{},fx=o._fx||[];delete o._ui;delete o._fx;
+  const first=!S||!lastFx;S=o;busy=!!u.busy;aiRunning=!!u.aiRunning;rolling=!!u.rolling;moving=u.moving??-1;WAIT=HOSTOFF?'⚠️ Värden har tappat anslutningen – väntar…':(u.wait||null);
+  if(first){lastFx=fx.length?fx[fx.length-1].id:1;lastMoney=S.players.map(q=>q.money)}
+  else for(const f of fx){if(f.id>lastFx){lastFx=f.id;if(f.kind==='s'){if(sfxOn&&ac()&&SFX[f.v])SFX[f.v](f.a)}else toast(f.v,true)}}
+  $('ovMenu').hidden=true;$('ovOnline').hidden=true;render();if(S.over&&!endShown){endShown=true;showEnd()}}
+/* lobby */
+function unsubAll(){unsub.forEach(f=>{try{f()}catch(e){}});unsub=[]}
+function onlineView(html){$('onlineCard').innerHTML=html;$('ovOnline').hidden=false;$('ovMenu').hidden=true}
+const oMsg=t=>{const m=$('oMsg');if(m)m.textContent=t};
+function readName(){const el=$('oName');oName=(el?el.value:oName).trim().slice(0,14);if(!oName){oMsg('Skriv ditt namn först.');return false}store.set('jr_oname',oName);return true}
+function onlineHome(msg=''){const rej=store.get('jr_online');
+  const chars=CH.filter(unlocked).map(c=>`<button data-och="${c.id}" aria-pressed="${oCh===c.id}" aria-label="${c.n}">${charSVG(c.id,PC[0],'')}</button>`).join('');
+  onlineView(`<h2>🌐 Spela online</h2><p>Spela med kompisar på var sin mobil. En skapar spelet och delar koden med de andra.</p>
+  <div class="lbl">Ditt namn</div><input class="inp" id="oName" maxlength="14" value="${esc(oName)}" placeholder="Skriv ditt namn">
+  <div class="lbl">Din figur</div><div class="chars" style="grid-template-columns:repeat(6,minmax(0,1fr))">${chars}</div>
+  <button class="big" id="oCreate">Skapa spel</button>
+  <div class="lbl" style="margin-top:16px">Gå med i en kompis spel</div><input class="inp code-in" id="oCode" maxlength="4" placeholder="KOD" autocapitalize="characters" autocomplete="off">
+  <button class="big alt" id="oJoin">Gå med</button>
+  ${rej?`<button class="big alt" id="oRe">↩️ Återanslut till ${esc(rej.code)}</button>`:''}
+  <p class="onote" id="oMsg">${esc(msg)}</p><button class="big alt" id="oBack">Tillbaka</button>`)}
+async function createRoom(){if(!readName())return;oMsg('Ansluter…');try{await fbInit()}catch(e){return oMsg('Kunde inte ansluta till servern. Kolla internet och försök igen.')}
+  let code;for(let t=0;t<10;t++){code=Array.from({length:4},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(rnd01()*24)]).join('');ROOM=code;const ex=await FB.get(R('meta'));if(!ex.exists())break}
+  HOST=true;await FB.set(R('meta'),{host:MYDEV,started:false,created:Date.now(),hostOnline:true});FB.onDisconnect(R('meta/hostOnline')).set(false);
+  await FB.set(R(`lobby/${MYDEV}`),{name:oName,ch:oCh,t:Date.now()});store.set('jr_online',{code,host:true});lobby()}
+async function joinRoom(code){if(!readName())return;if(!/^[A-Z]{4}$/.test(code))return oMsg('Skriv in koden med fyra bokstäver.');oMsg('Ansluter…');
+  try{await fbInit()}catch(e){return oMsg('Kunde inte ansluta till servern. Kolla internet och försök igen.')}
+  ROOM=code;const m=await FB.get(R('meta'));if(!m.exists()){ROOM=null;return oMsg(`Hittar inget spel med koden ${code}.`)}
+  meta=m.val();HOST=meta.host===MYDEV;await FB.set(R(`lobby/${MYDEV}`),{name:oName,ch:oCh,t:Date.now()});store.set('jr_online',{code,host:HOST});lobby()}
+function lobby(){unsubAll();
+  unsub.push(FB.onValue(R('lobby'),sn=>{LOB=sn.val()||{};if(!(ONLINE&&S))drawLobby()}));
+  unsub.push(FB.onValue(R('meta'),sn=>{meta=sn.val()||{};if(!HOST){const off=meta.started&&meta.hostOnline===false;if(off!==HOSTOFF){HOSTOFF=off;WAIT=off?'⚠️ Värden har tappat anslutningen – väntar…':null;if(S&&ONLINE)render()}}if(!(ONLINE&&S))drawLobby()}));
+  if(!HOST){unsub.push(FB.onValue(R('state'),sn=>{const v=sn.val();if(v&&meta&&meta.started){ONLINE=true;clientState(v)}}));
+    unsub.push(FB.onChildAdded(R('prompts'),sn=>clientPrompt(sn.key,sn.val())))}
+  drawLobby()}
+function drawLobby(){if(ONLINE&&S)return;const list=Object.entries(LOB).sort((a,b)=>a[1].t-b[1].t),n=Math.min(4,list.length);
+  if(n+lAI>4)lAI=4-n;if(n+lAI<2)lAI=Math.max(0,2-n);
+  onlineView(`<h2>Spelkod</h2><div class="code">${ROOM}</div><p>Be kompisarna öppna spelet, välja <b>🌐 Spela online</b> och skriva in koden.</p>
+  <ul class="lob">${list.map(([d,v],k)=>`<li>${charSVG(v.ch,PC[k]||'#9aa7b5','')}${esc(v.name)}${meta&&d===meta.host?' 👑':''}${d===MYDEV?' (du)':''}${k>=4?' – fullt':''}</li>`).join('')}</ul>
+  ${HOST?`<div class="lbl">Datorspelare</div><div class="seg" id="lAI">${[0,1,2,3].map(v=>`<button data-v="${v}" aria-pressed="${v===lAI}"${n+v>4||n+v<2?' disabled':''}>${v}</button>`).join('')}</div>
+  <div class="lbl">Svårighetsgrad</div><div class="seg" id="lDiff">${['easy','medium','hard'].map(v=>`<button data-v="${v}" aria-pressed="${v===lDiff}">${DNAME[v]}</button>`).join('')}</div>
+  <div class="lbl">Spellängd</div><div class="seg" id="lLen">${[[8,'Snabb'],[20,'20 rundor'],[0,'Tills en vinner']].map(([v,t])=>`<button data-v="${v}" aria-pressed="${v===lLen}">${t}</button>`).join('')}</div>
+  <button class="big" id="lStart"${n+lAI<2?' disabled':''}>Starta spelet!</button>`:`<p class="onote">Väntar på att värden startar spelet…</p>`}
+  <p class="onote" id="oMsg"></p><button class="big alt" id="lLeave">Lämna</button>`)}
+async function startOnline(){const list=Object.entries(LOB).sort((a,b)=>a[1].t-b[1].t).slice(0,4);
+  const humans=list.map(([d,v])=>({name:v.name,ch:v.ch,dev:d}));ONLINE=true;HOST=true;endShown=false;FX=[];
+  await FB.remove(R('prompts')).catch(()=>{});newGame(humans,lAI,lLen,lDiff);listenInbox();
+  await FB.update(R('meta'),{started:true,hostOnline:true});$('ovOnline').hidden=true;render();publish();if(curP().ai)aiTurn()}
+async function reconnect(){const r=store.get('jr_online');if(!r)return;oMsg('Ansluter…');try{await fbInit()}catch(e){return oMsg('Kunde inte ansluta till servern.')}
+  ROOM=r.code;const m=await FB.get(R('meta'));if(!m.exists()){store.del('jr_online');ROOM=null;return onlineHome('Spelet finns inte längre.')}
+  meta=m.val();HOST=meta.host===MYDEV;
+  if(HOST&&meta.started){const st=await FB.get(R('state'));if(st.exists()){const o=JSON.parse(st.val());FX=o._fx||[];delete o._ui;delete o._fx;S=o;
+    ONLINE=true;busy=false;aiRunning=false;rolling=false;moving=-1;WAIT=null;endShown=false;lastMoney=S.players.map(q=>q.money);unsubAll();
+    await FB.update(R('meta'),{hostOnline:true});FB.onDisconnect(R('meta/hostOnline')).set(false);await FB.remove(R('prompts')).catch(()=>{});listenInbox();
+    unsub.push(FB.onValue(R('lobby'),sn=>{LOB=sn.val()||{}}));$('ovOnline').hidden=true;$('ovMenu').hidden=true;
+    if(S.phase==='buy'&&S.pending<0)S.phase='end';if(!S.phase)S.phase='end';render();publish();toast('↩️ Du är tillbaka som värd',true);
+    if(S.over)showEnd();else if(curP().ai)aiTurn();return}}
+  await FB.set(R(`lobby/${MYDEV}`),{name:oName||'Spelare',ch:oCh,t:Date.now()}).catch(()=>{});lobby()}
+function leaveOnline(){unsubAll();if(FB&&ROOM){FB.remove(R(`lobby/${MYDEV}`)).catch(()=>{});if(HOST)FB.update(R('meta'),{hostOnline:false}).catch(()=>{})}
+  ONLINE=false;HOST=false;ROOM=null;S=null;WAIT=null;HOSTOFF=false;store.del('jr_online');endShown=false;lastFx=0;FX=[];Object.keys(pend).forEach(k=>delete pend[k])}
+$('onlineCard').addEventListener('click',e=>{const t=e.target.closest('button');if(!t||t.disabled)return;sfx('tap');
+  if(t.dataset.och){oCh=t.dataset.och;store.set('jr_och',oCh);$('onlineCard').querySelectorAll('[data-och]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.och===oCh));return}
+  const sg=t.closest('.seg');if(sg){const v=t.dataset.v;if(sg.id==='lAI')lAI=+v;else if(sg.id==='lDiff')lDiff=v;else if(sg.id==='lLen')lLen=+v;drawLobby();return}
+  if(t.id==='oCreate')createRoom();else if(t.id==='oJoin')joinRoom(($('oCode').value||'').trim().toUpperCase());else if(t.id==='oRe')reconnect();
+  else if(t.id==='oBack'){$('ovOnline').hidden=true;openMenu()}else if(t.id==='lStart')startOnline();
+  else if(t.id==='lLeave'){leaveOnline();newGame(humansCfg(),optAI,optLen,optDiff,true);$('ovOnline').hidden=true;openMenu()}});
+$('onlineBtn').hidden=!FIREBASE_CONFIG;$('onlineBtn').onclick=()=>{sfx('tap');if(ONLINE&&S){$('ovMenu').hidden=true;return}onlineHome()};
+/* =================== slut ONLINE =================== */
+
+let view=store.get('jr_view')||{d3:true,rz:0};
+function paintView(){const b=$('board');b.style.setProperty('--tilt',view.d3?'20deg':'0deg');b.style.setProperty('--sc',view.d3?.95:1);$('stage').style.setProperty('--mb',view.d3?'10px':'0px');b.style.setProperty('--rz',view.rz+'deg');b.classList.toggle('d3',view.d3);$('v3d').setAttribute('aria-pressed',view.d3)}
+const setView=v=>{view={...view,...v};store.set('jr_view',view);paintView()};
+$('v3d').onclick=()=>{sfx('tap');setView({d3:!view.d3})};
+$('rotL').onclick=()=>{sfx('tap');setView({rz:Math.round((view.rz-90)/90)*90})};
+$('rotR').onclick=()=>{sfx('tap');setView({rz:Math.round((view.rz+90)/90)*90})};
+{let sx=0,sy=0,base=0,drag=false,down=false,swallow=false;const st=$('stage');
+  st.addEventListener('pointerdown',e=>{down=true;drag=false;sx=e.clientX;sy=e.clientY;base=view.rz});
+  st.addEventListener('pointermove',e=>{if(!down)return;const dx=e.clientX-sx,dy=e.clientY-sy;
+    if(!drag&&Math.abs(dx)>14&&Math.abs(dx)>Math.abs(dy)*1.3){drag=true;st.classList.add('drag');try{st.setPointerCapture(e.pointerId)}catch(_){}}
+    if(drag){view.rz=base+dx*.45;paintView()}});
+  const end=()=>{if(drag){swallow=true;st.classList.remove('drag');setView({rz:Math.round(view.rz/15)*15});setTimeout(()=>swallow=false,50)}down=false;drag=false};
+  st.addEventListener('pointerup',end);st.addEventListener('pointercancel',end);
+  st.addEventListener('click',e=>{if(swallow){e.stopPropagation();e.preventDefault()}},true)}
+addEventListener('resize',()=>{if(S){placeBuildings();placeTokens()}});
+paintAudio();paintView();newGame(humansCfg(),optAI,optLen,optDiff,true);openMenu();
+}
+</script>
+</body></html>
