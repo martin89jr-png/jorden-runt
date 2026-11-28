@@ -1,0 +1,23 @@
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 560 200'><defs><linearGradient id='tw' x1='0' y1='0' x2='1' y2='0'><stop offset='0' stop-color='#3b82f6'/><stop offset='1' stop-color='#8b5cf6'/></linearGradient></defs><g transform='translate(0 0)'>
+<defs>
+ <radialGradient id="wo" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#6cc4ff"/><stop offset=".55" stop-color="#2f86e8"/><stop offset="1" stop-color="#1a4fb8"/></radialGradient>
+ <linearGradient id="wl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7ee787"/><stop offset="1" stop-color="#2fb35a"/></linearGradient>
+ <clipPath id="wc"><circle cx="100" cy="100" r="62"/></clipPath>
+</defs>
+<path d="M30 112a72 26 -14 0 1 140 -38" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 12" opacity=".9" transform="rotate(-14 100 100)"/>
+<circle cx="100" cy="104" r="62" fill="#0d2f73" opacity=".25"/>
+<circle cx="100" cy="100" r="62" fill="url(#wo)"/>
+<g clip-path="url(#wc)" fill="url(#wl)">
+ <path d="M52 58q14-12 30-8q10 4 6 14q-4 8 4 14q8 8-2 16q-10 6-12 18q-2 12-12 10q-10-4-8-16q2-10-8-14q-12-6-8-18q2-10 10-16z"/>
+ <path d="M112 46q16-6 30 2q12 8 8 18q-4 8-14 6q-8-2-10 6q-2 8 8 12q12 4 10 16q-2 14-14 18q-12 2-14-10q-2-10-10-12q-10-4-6-16q4-10 0-18q-2-10 12-22z"/>
+ <path d="M140 132q12-4 18 4q4 10-6 14q-10 2-14-6q-2-8 2-12z"/>
+</g>
+<ellipse cx="80" cy="72" rx="20" ry="11" fill="#fff" opacity=".28" transform="rotate(-30 80 72)"/>
+<circle cx="100" cy="100" r="62" fill="none" stroke="#fff" stroke-width="5"/>
+<path d="M28 116a74 26 -14 0 0 144 -40" fill="none" stroke="#ffd23f" stroke-width="6" stroke-linecap="round" transform="rotate(-14 100 100)"/>
+<g transform="translate(166 62) rotate(-30)">
+ <path d="M-18 0q0-5 6-5h26q8 0 8 5t-8 5h-26q-6 0-6-5z" fill="#fff" stroke="#23304a" stroke-width="2.5"/>
+ <path d="M-2-3l-8-16h7l13 16zM-2 3l-8 16h7l13-16zM-14-3l-6-9h5l7 9z" fill="#ff5a5f" stroke="#23304a" stroke-width="2.5" stroke-linejoin="round"/>
+ <circle cx="12" cy="-1" r="2" fill="#7fd3ff"/>
+</g>
+<g transform="translate(118 84)"><path d="M0 18q-12-14-12-22a12 12 0 0 1 24 0q0 8-12 22z" fill="#ff5a5f" stroke="#fff" stroke-width="3"/><circle cy="-4" r="4.5" fill="#fff"/></g></g><g font-family='Fredoka,Nunito,sans-serif' font-weight='700'><text x='196' y='96' font-size='74' fill='url(#tw)' stroke='#fff' stroke-width='10' paint-order='stroke' letter-spacing='2'>JORDEN</text><text x='200' y='166' font-size='66' fill='#ffb020' stroke='#fff' stroke-width='10' paint-order='stroke' letter-spacing='6'>RUNT</text><circle cx='397' cy='143' r='8' fill='#ff5a5f'/><circle cx='423' cy='143' r='8' fill='#2fb35a'/><circle cx='449' cy='143' r='8' fill='#3b82f6'/></g></svg>
