@@ -359,6 +359,16 @@ body{background:radial-gradient(120% 70% at 50% -10%,#3f6fd1 0%,#24407e 45%,#162
 .abl{margin:2px 0 0;font-size:13px;text-align:left;line-height:1.35}
 .cell.walled.cracked::after{border-image:repeating-linear-gradient(90deg,#b3bac3 0 4px,transparent 4px 7px,#8f98a3 7px 10px,transparent 10px 12px) 3}
 .logoh{background:none!important;margin:-4px 0 4px}.logoh .logo{display:block;width:min(100%,330px);height:auto;margin:0 auto}
+.prof{position:relative;text-align:left}.prof h3{font:600 16px Fredoka,sans-serif;margin:16px 0 6px}
+.prof .x{position:absolute;top:10px;right:10px;border:0;background:#eef2f8;border-radius:50%;width:34px;height:34px;font-size:16px}
+.phead{display:flex;gap:12px;align-items:center;margin-bottom:12px}.phead>svg{width:84px;height:96px;flex:none}.phead>div{flex:1;min-width:0}
+.plv{font:600 15px Fredoka,sans-serif;color:#7c3aed;margin:2px 0 6px}
+.pbar{height:10px;background:#e6ebf3;border-radius:6px;overflow:hidden;flex:1}.pbar i{display:block;height:100%;background:linear-gradient(90deg,#3b82f6,#8b5cf6);border-radius:6px}.pbar.xp{margin-bottom:3px}
+.ptiles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.pt{background:#f3f6fc;border-radius:12px;padding:8px 4px;text-align:center}.pt .pe{font-size:18px}.pt b{display:block;font:600 17px Fredoka,sans-serif}.pt span{font-size:11px;opacity:.7}
+.pfun{margin-top:10px;background:linear-gradient(90deg,#fff7e0,#ffeef0);border-radius:12px;padding:9px 11px;font-size:14px}
+.pd{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:14px}.pd>span{width:46px}.pd>b{width:40px;text-align:right}
+.pr{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid #eef1f6;font-size:14px}.pr span{font-weight:600;color:#475569}.pr b{color:#1e293b}
+.pg{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #eef1f6;font-size:14px}.pg svg{width:28px;height:32px;flex:none}.pg span{flex:1}.pg small{display:block;opacity:.65;font-size:12px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <div class="cloud" style="top:8%;animation-duration:70s;animation-delay:-20s"></div>
@@ -424,6 +434,7 @@ body{background:radial-gradient(120% 70% at 50% -10%,#3f6fd1 0%,#24407e 45%,#162
   <button class="big alt" id="contBtn" hidden>Fortsätt sparat spel</button>
   <button class="big alt" id="onlineBtn" hidden>🌐 Spela online</button>
   <button class="big alt" id="topBtn">🏆 Topplista</button>
+  <button class="big alt" id="profBtn">👤 Min profil</button>
   <button class="big alt" id="medalBtn">🏅 Medaljer</button>
 </div></div>
 
@@ -471,6 +482,7 @@ body{background:radial-gradient(120% 70% at 50% -10%,#3f6fd1 0%,#24407e 45%,#162
 <div class="ov" id="ovAsk" hidden><div class="card" id="askCard"></div></div>
 <div class="ov" id="ovOnline" hidden><div class="card" id="onlineCard"></div></div>
 <div class="ov" id="ovTop" hidden><div class="card" id="topCard"></div></div>
+<div class="ov" id="ovProfile" hidden><div class="card prof" id="profCard"></div></div>
 <div class="ov" id="ovChat" hidden><div class="card chatcard" id="chatCard"></div></div>
 <div class="ov" id="ovPass" hidden><div class="card" id="passCard"></div></div>
 <div class="ov" id="ovEnd" hidden><div class="card" id="endCard"></div></div>
@@ -692,7 +704,7 @@ async function wheelUI(sp){const r=sp.r;$('wheelCard').innerHTML=`<h2>🎡 Lycko
   for(let t=1;t<=14;t++)setTimeout(()=>sfx('tap'),t*t*15);await sleep(3400);
   $('wres').textContent=`${WH[r][0]} ${sp.who} ${WH[r][3]}!`;$('wres').style.color=r===6?'var(--bad)':'var(--ok)';sfx(r===6?'wrong':r===7?'win':'right');
   if(r!==6)confetti(innerWidth/2,innerHeight*.4,r===7?160:60);await sleep(1600);$('ovWheel').hidden=true;return 1}
-async function wheel(p){const r=Math.floor(rnd01()*8),k=idx(p);
+async function wheel(p){const r=Math.floor(rnd01()*8),k=idx(p);st(p,'wheels');
   if(!p.ai){const sp={r,who:solo()?'Du':p.name};if(isRemote(k))await remote('wheel',k,sp);else{await wheelUI(sp);if(r===7)medal('jackpot')}}
   WH[r][2](p);log(`🎡 ${p.name} ${WH[r][3]}!`);if(p.ai||isRemote(k))toast(`🎡 ${p.name} ${WH[r][3]}!`);render()}
 /* -- medaljer och upplåsning -- */
@@ -745,7 +757,7 @@ async function auction(i,decl=-1){const sq=SQ[i];let bid=0,lead=-1;
       else{const opts=[['10',`+10 → ${bid+10} kr`]];if(q.money>=bid+50)opts.push(['50',`+50 → ${bid+50} kr`]);opts.push(['pass','Passa',1]);
         const ans=await ask({to:k,ch:q,title:`🔨 Auktion: ${sq.f} ${nm(i)}`,text:`${solo()?'':`<b>${q.name}s tur att buda.</b> `}Högsta bud: <b>${lead>=0?bid+' kr ('+S.players[lead].name+')':'inget än'}</b>. Ordinarie pris ${sq.p} kr.`,btns:opts});
         if(ans==='pass'){inA=inA.filter(x=>x!==k);log(`${q.name} passar.`)}else{bid+=+ans;lead=k;log(`🔨 ${q.name} bjuder ${bid} kr.`);render()}}}}
-  if(lead>=0){const w=S.players[lead];w.money-=bid;S.own[i]=lead;log(`🔨 ${w.name} vinner auktionen och köper ${nm(i)} för ${bid} kr!`);toast(`🔨 ${w.name} vann ${sq.f} ${nm(i)} för ${bid} kr`);sfx('buy');
+  if(lead>=0){const w=S.players[lead];w.money-=bid;S.own[i]=lead;st(w,'bought');st(w,'auctions');log(`🔨 ${w.name} vinner auktionen och köper ${nm(i)} för ${bid} kr!`);toast(`🔨 ${w.name} vann ${sq.f} ${nm(i)} för ${bid} kr`);sfx('buy');
     if(!w.ai){medal('auction');checkOwn(lead)}render();const c=document.querySelector(`.cell[data-sq="${i}"]`);if(c){const r=c.getBoundingClientRect();confetti(r.left+r.width/2,r.top+r.height/2,50)}}
   else log(`Ingen ville köpa ${nm(i)} på auktionen.`)}
 
@@ -772,7 +784,7 @@ function newGame(humans,nAI,maxR,diff,preview){
   const one=humans.length===1;
   const pl=humans.map((h,k)=>({name:one?'Du':esc((h.name||'Spelare '+(k+1)).slice(0,14)),tn:String(h.name||'Spelare '+(k+1)).slice(0,14),ch:h.ch,ai:false,dev:h.dev||MYDEV}));
   for(let k=0;k<nAI;k++){const c=others[k];pl.push({name:CH.find(x=>x.id===c).n,ch:c,ai:true,dev:MYDEV})}
-  S={fast:maxR===8,ev:null,strike:{},bar:{},wall:{},peace:[],players:pl.map((q,k)=>({...q,col:PC[k],money:1500,pos:0,jail:0,free:0,atk:0,un:0,kills:0,qr:0,mDone:false,out:false,streak:0})),
+  S={gid:Date.now().toString(36)+Math.floor(rnd01()*1e6).toString(36),fast:maxR===8,ev:null,strike:{},bar:{},wall:{},peace:[],players:pl.map((q,k)=>({...q,col:PC[k],money:1500,pos:0,jail:0,free:0,atk:0,un:0,kills:0,qr:0,mDone:false,out:false,streak:0})),
     diff,own:Array(N).fill(-1),h:Array(N).fill(0),mort:Array(N).fill(false),cur:0,phase:'roll',doubles:0,again:false,pot:0,round:1,maxR,qi:{},streak:0,
     log:['Välkommen ombord! Slå tärningarna för att börja resan.'],deck:shuffle([...CARDS.keys()]),pending:-1,over:false,dice:[3,4],note:''};
   if(S.fast){const pool=shuffle(COUNTRIES.filter(i=>'ABCD'.includes(SQ[i].g)));S.players.forEach((q,k)=>{for(let n=0;n<2;n++)S.own[pool.pop()]=k});S.log.unshift('Snabbspel! Alla börjar med två länder.')}
@@ -783,7 +795,7 @@ function newGame(humans,nAI,maxR,diff,preview){
 const save=()=>{if(S&&!S.over&&!ONLINE)store.set('jr_game3',S)};
 
 /* ---- förflyttning ---- */
-async function moveBy(p,n){const st=Math.sign(n);moving=idx(p);for(let k=0;k<Math.abs(n);k++){p.pos=(p.pos+st+N)%N;sfx('step',k);
+async function moveBy(p,n){stat(p,'steps',Math.abs(n));const st=Math.sign(n);moving=idx(p);for(let k=0;k<Math.abs(n);k++){p.pos=(p.pos+st+N)%N;sfx('step',k);
   if(st>0&&p.pos===0){const g=S.ev&&S.ev.id==='wind'?300:200;p.money+=g;log(`${p.name} passerar Flygplatsen och får ${g} kr.`);sfx('start');if(!p.ai)confetti(innerWidth/2,innerHeight*.4,50);render();await sleep(300);await wheel(p)}
   render();await sleep(210)}moving=-1;render()}
 const moveTo=(p,t)=>moveBy(p,(t-p.pos+N)%N);
@@ -796,18 +808,19 @@ function raise(p,amt){const k=idx(p),mine=()=>S.own.map((o,i)=>o===k?i:-1).filte
   while(p.money<amt){const c=mine().filter(i=>!S.mort[i]).sort((a,b)=>SQ[a].p-SQ[b].p)[0];if(c==null)break;S.mort[c]=true;p.money+=SQ[c].p/2;log(`${p.name} pantsätter ${nm(c)}.`)}}
 function pay(p,amt,to,pot){if(p.out)return;if(p.money<amt)raise(p,amt);sfx('pay');
   if(p.money<amt){const got=Math.max(0,p.money);if(to!=null)S.players[to].money+=got;else if(pot)S.pot+=got;bankrupt(p,to);return}
-  p.money-=amt;if(to!=null)S.players[to].money+=amt;else if(pot)S.pot+=amt}
+  p.money-=amt;if(to!=null){S.players[to].money+=amt;st(p,'paid',amt);st(S.players[to],'earned',amt)}else if(pot)S.pot+=amt}
 /* konkursbonus: större ju tidigare i spelet och ju svårare nivå */
 const KO_BASE={easy:250,medium:450,hard:750};
 function koBonus(){const len=S.maxR||30,fr=S.round/len,base=KO_BASE[S.diff]||450;
   const [f,n,e]=fr<=1/3?[2,'Blixtkonkurs','⚡']:fr<=2/3?[1,'Konkursbonus','💼']:[.5,'Sen konkursbonus','💼'];return{v:Math.round(base*f/10)*10,f,n,e}}
+const stat=(p,k,n=1)=>st(p,k,n);const st=(p,k,n=1)=>{if(!p)return;const o=p.st||(p.st={});o[k]=(o[k]||0)+n};
 function bankrupt(p,to){const k=idx(p);p.out=true;p.money=0;p.jail=0;const heir=to!=null&&!S.players[to].out?to:-1;
   S.own.forEach((o,i)=>{if(o===k){S.h[i]=0;if(heir>=0)S.own[i]=heir;else{S.own[i]=-1;S.mort[i]=false;if(S.bar)delete S.bar[i];if(S.wall)delete S.wall[i]}}});
   log(`${p.name} har gått i konkurs${heir>=0?` – ${S.players[heir].name==='Du'?'du':S.players[heir].name} tar över länderna`:''}.`);
-  if(heir>=0){const b=koBonus(),h=S.players[heir];h.money+=b.v;log(`${b.e} ${h.name} får ${b.n}: +${b.v} kr!`);toast(`${b.e} <b>${b.n}!</b> ${h.name} får +${b.v} kr för att ha satt ${p.name} i konkurs`);
+  if(heir>=0){const b=koBonus(),h=S.players[heir];h.money+=b.v;st(h,'kos');if(b.f>=2)st(h,'blitz');st(h,'koKr',b.v);log(`${b.e} ${h.name} får ${b.n}: +${b.v} kr!`);toast(`${b.e} <b>${b.n}!</b> ${h.name} får +${b.v} kr för att ha satt ${p.name} i konkurs`);
     if(!h.ai){sfx('win');confetti(innerWidth/2,innerHeight*.4,b.f>=2?160:80)}}
   if(k===S.cur){S.phase='end';S.again=false}}
-function buy(p,i){p.money-=SQ[i].p;S.own[i]=idx(p);log(`${p.name} köper ${nm(i)} för ${SQ[i].p} kr!`);sfx('buy');checkOwn(idx(p));
+function buy(p,i){p.money-=SQ[i].p;S.own[i]=idx(p);st(p,'bought');(p.st.c=p.st.c||{})[nm(i)]=(p.st.c[nm(i)]||0)+1;if(SQ[i].p>(p.st.maxBuy||0))p.st.maxBuy=SQ[i].p;log(`${p.name} köper ${nm(i)} för ${SQ[i].p} kr!`);sfx('buy');checkOwn(idx(p));
   const c=document.querySelector(`.cell[data-sq="${i}"]`);if(c){const r=c.getBoundingClientRect();confetti(r.left+r.width/2,r.top+r.height/2,p.ai?20:60)}}
 
 /* ---- frågesport ---- */
@@ -824,6 +837,7 @@ async function quizFor(p,i,bonus){
   const pool=qPool(nm(i)),list=pool.map(o=>o.q);let asked=Array.isArray(S.qi[i])?S.qi[i]:[];if(asked.length>=list.length)asked=[];const free=list.map((_,x)=>x).filter(x=>!asked.includes(x)),k=free[Math.floor(rnd01()*free.length)];S.qi[i]=[...asked,k];const qlvl=pool[k].t;const [q,right,...wrong]=list[k],opts=shuffle([right,...wrong]);
   const sp={flag:SQ[i].f,tag:`${solo()?'':p.name+' · '}${qlvl==='h'?'Svår fråga':qlvl==='e'?'Lätt fråga':'Fråga'} · ${nm(i)} · ${bonus} kr`,q,opts,right,bonus};
   const pk=idx(p),ans=isRemote(pk)?await remote('quiz',pk,sp):await quizUI(sp),ok=ans===right;
+  st(p,ok?'qr':'qw');
   if(ok){p.money+=bonus;p.qr=(p.qr||0)+1;p.streak=(p.streak||0)+1;let extra=0;if(p.streak%3===0){extra=Math.round(100*MM());p.money+=extra;toast(`🔥 ${p.name}: tre rätt i rad! +${extra} kr`);giveAb(p,'svarar rätt tre gånger i rad');if(!isRemote(pk))medal('streak')}
     if(!isRemote(pk)){const qc=(store.get('jr_quizc')||0)+1;store.set('jr_quizc',qc);if(qc>=10)medal('quiz10');if(qc>=25)medal('quiz25')}
     log(`Rätt svar om ${nm(i)}! ${p.name} får ${bonus} kr${extra?` och ${extra} kr extra för tre rätt i rad`:''}.`)}
@@ -861,7 +875,7 @@ function afterLand(){const p=curP();if(S.phase==='buy')return;if(!S.again&&p.ext
 
 /* ---- tur ---- */
 async function rollAnim(d){rolling=true;sfx('dice');render();for(let k=0;k<7;k++){S.dice=[r6(),r6()];renderDice();await sleep(65)}rolling=false;S.dice=d;sfx('settle');render();await sleep(300)}
-async function doRoll(){if(busy||S.over)return;busy=true;const p=curP(),d=[r6(),r6()];S.ds=S.ds||{f:[0,0,0,0,0,0,0],s:Array(13).fill(0),n:0,d:0};S.ds.f[d[0]]++;S.ds.f[d[1]]++;S.ds.s[d[0]+d[1]]++;S.ds.n++;if(d[0]===d[1])S.ds.d++;await rollAnim(d);const sum=d[0]+d[1],dbl=d[0]===d[1];
+async function doRoll(){if(busy||S.over)return;busy=true;const p=curP(),d=[r6(),r6()];S.ds=S.ds||{f:[0,0,0,0,0,0,0],s:Array(13).fill(0),n:0,d:0};S.ds.f[d[0]]++;S.ds.f[d[1]]++;S.ds.s[d[0]+d[1]]++;S.ds.n++;if(d[0]===d[1])S.ds.d++;await rollAnim(d);const sum=d[0]+d[1],dbl=d[0]===d[1];st(p,'rolls');st(p,'sixes',(d[0]===6)+(d[1]===6));if(dbl)st(p,'dbl');
   if(p.jail){S.again=false;
     if(dbl){p.jail=0;if(!p.ai)medal('escape');log(`${p.name} slår dubbel och kommer igenom Passkontrollen!`);await moveBy(p,sum);await land(p)}
     else if(p.jail>=3){log(`Tredje försöket – ${p.name} betalar 50 kr och får resa vidare.`);pay(p,50,null,true);p.jail=0;if(!p.out){await moveBy(p,sum);await land(p)}}
@@ -980,7 +994,7 @@ async function abilityRun(p,auto){const k=idx(p),a=AB[p.ch];if(!a)return false;c
   case 'ordf':{const n=Math.max(1,own(k).length),v=Math.round(25*n*MM());for(const q of foes)pay(q,v,k);log(`📋 ${p.name} kallar till årsmöte – alla betalar ${v} kr i medlemsavgift!`);break}
   case 'alien':{const q=await pickFoe('🛸 Byt plats med vem?');if(!q)return false;const t=q.pos;q.pos=p.pos;p.pos=t;log(`🛸 ${p.name} byter plats med ${q.name}!`);break}
   default:return false}
-  p.abc=Math.max(0,(p.abc||0)-1);toast(`${a[0]} ${p.name}: ${a[1]}!`);sfx('win');render();return true}
+  p.abc=Math.max(0,(p.abc||0)-1);st(p,'ab');toast(`${a[0]} ${p.name}: ${a[1]}!`);sfx('win');render();return true}
 async function useAbility(p){const a=AB[p.ch];if(!a||!abReady(p))return;
   if(!abOk(p)){await ask({ch:p,title:`${a[0]} ${a[1]}`,text:'Den här förmågan används efter att du har slagit tärningarna.',btns:[['ok','Okej']]});return}
   const c=await ask({ch:p,title:`${a[0]} ${a[1]}`,text:`${a[2]}<br><small>Du har ${p.abc} förmågekort ✨. Ett kort används.</small>`,btns:[['use','Använd!'],['no','Inte nu',1]]});
@@ -1026,6 +1040,7 @@ async function battle(a,i){const A=S.players[a],d=S.own[i],Dp=S.players[d],sq=SQ
   if(win){if(useWall)res.dmg=crit?wl:1;else res.houses=Math.min(S.h[i],crit?2:1)}
   if(!A.ai||!Dp.ai){const tk=!A.ai?a:d,args=[{ch:A.ch,col:A.col,name:A.name},{ch:Dp.ch,col:Dp.col,name:Dp.name},i,sa,sd,0,ra,rd,win,was,res];if(isRemote(tk))await remote('battle',tk,args);else await battleShow(...args)}
   const tot=`${ra+sa} mot ${rd+sd}`,ft=crit?'💥 FULLTRÄFF! ':'';
+  st(A,win?'atkW':'atkL');if(crit)st(A,'crits');if(!win)st(Dp,'defW');
   if(win){if(paid)S.pot+=ATK;A.kills=(A.kills||0)+1;if(!A.ai)medal('general');
     if(useWall){S.wall[i]=wl-res.dmg;if(S.wall[i]<=0)delete S.wall[i];const t=S.wall[i]?`spräcker muren i ${nm(i)} (${S.wall[i]} lager kvar)`:`krossar muren i ${nm(i)}`;
       log(`${ft}🧱 ${A.name} vinner striden (${tot}) och ${t} – husen klarar sig!`);if(A.ai&&Dp.ai)toast(`🧱 ${A.name} ${t}`)}
@@ -1199,7 +1214,7 @@ function aiAccept(k,i,amt,b,friendly=false){const sq=SQ[i],d=D();let need=sq.p*(
   else if(FLY.every(j=>j===i||S.own[j]===b))need*=1.3;
   need=Math.ceil(need/10)*10;if(amt>=need)return{ok:true};if(amt>=need*.65)return{ok:false,counter:need};return{ok:false}}
 function transfer(i,from,to,amt){const T=S.players[to];T.money-=amt;S.players[from].money+=amt;S.own[i]=to;
-  log(`${T.name} köper ${nm(i)} av ${obj(from)} för ${amt} kr!`);sfx('buy');if(!T.ai)medal('deal');checkOwn(to);render();
+  st(T,'bought');st(T,'deals');log(`${T.name} köper ${nm(i)} av ${obj(from)} för ${amt} kr!`);sfx('buy');if(!T.ai)medal('deal');checkOwn(to);render();
   const c=document.querySelector(`.cell[data-sq="${i}"]`);if(c){const r=c.getBoundingClientRect();confetti(r.left+r.width/2,r.top+r.height/2,40)}}
 async function makeOffer(i,amt){const b=S.cur,buyer=curP(),k=S.own[i],seller=S.players[k];busy=true;(S.offered=S.offered||[]).push(i);
   log(`${buyer.name} bjuder ${amt} kr för ${nm(i)}.`);sfx('card');render();
@@ -1266,7 +1281,7 @@ function gameOver(){S.over=true;if(!ONLINE)store.del('jr_game3');render();
   if(!top.ai&&!isRemote(rank[0].k)){if(S.fast)medal('fast');if(S.players.some(q=>q.ai)||S.players.filter(q=>!q.ai).length>1)medal('win');if(S.diff==='hard'&&S.players.some(q=>q.ai))medal('winhard')}
   if(!ONLINE||HOST)recordScores();
   showEnd()}
-function showEnd(){const rank=S.players.map((q,k)=>({q,k,w:q.out?-1:worth(k)})).sort((a,b)=>b.w-a.w),one=solo(),top=rank[0].q,win=!top.ai;
+function showEnd(){try{profSave()}catch(e){}const rank=S.players.map((q,k)=>({q,k,w:q.out?-1:worth(k)})).sort((a,b)=>b.w-a.w),one=solo(),top=rank[0].q,win=!top.ai;
   if(win){sfx('win');confetti(innerWidth/2,innerHeight/3,160);setTimeout(()=>confetti(innerWidth/4,innerHeight/2,80),500);setTimeout(()=>confetti(innerWidth*.75,innerHeight/2,80),900)}else sfx('jail');
   $('endCard').innerHTML=`<h2 style="color:${win?'var(--p)':'var(--ink)'}">${win?(one?'Du vann! 🏆':`${top.name} vann! 🏆`):'Resan är slut'}</h2>
   <p>${win?(one?'Du är världens rikaste resenär!':`${top.name} är världens rikaste resenär!`):S.players.every(q=>q.ai||q.out)?'Reskassan tog slut. Bättre lycka nästa resa!':`${top.name} blev rikast.`}</p>
@@ -1426,11 +1441,51 @@ $('onlineBtn').hidden=!FIREBASE_CONFIG;$('onlineBtn').onclick=()=>{sfx('tap');if
 
 /* ===================== TOPPLISTA ===================== */
 const unesc=t=>String(t??'').replace(/&#(\d+);/g,(m,c)=>String.fromCharCode(+c));
-function recordScores(){if(!S||S.recorded)return;S.recorded=true;const t=Date.now(),hum=S.players.map((q,k)=>({q,k})).filter(x=>!x.q.ai);
+function recordScores(){if(!S||S.recorded)return;try{profGet()}catch(e){}S.recorded=true;const t=Date.now(),hum=S.players.map((q,k)=>({q,k})).filter(x=>!x.q.ai);
   const rank=S.players.map((q,k)=>({k,w:q.out?-1:worth(k)})).sort((a,b)=>b.w-a.w),winner=rank[0].k;
   const rows=hum.map(({q,k})=>({...(q.dev===MYDEV&&(ONLINE||k===0)?{dev:MYDEV}:{}),name:unesc(q.tn||q.name).slice(0,14)||'Spelare',ch:q.ch,score:Math.max(0,Math.floor(q.out?0:worth(k))),win:k===winner,diff:S.diff||'medium',fast:!!S.fast,len:S.maxR||0,online:!!ONLINE,t}));
   const local=(store.get('jr_top')||[]).concat(rows.map(r=>({...r,me:r.dev===MYDEV,dev:MYDEV}))).sort((a,b)=>b.score-a.score).slice(0,100);store.set('jr_top',local);
   if(FIREBASE_CONFIG)fbInit().then(()=>{for(const r of rows)FB.push(FB.ref(FB.db,'rooms/_top/scores'),r).catch(()=>{})}).catch(()=>{})}
+
+/* ---- profil ---- */
+const STK=['rolls','sixes','dbl','steps','bought','auctions','deals','paid','earned','qr','qw','atkW','atkL','crits','defW','kos','blitz','koKr','ab','wheels'];
+function profGet(){let P=store.get('jr_prof');if(!P){P={games:0,wins:0,best:0,byD:{},chs:{},c:{},tot:{},last:[],seen:[],houses:0,lms:0,maxBuy:0,maxWorth:0,since:Date.now()};
+    const lo=x=>String(x||'').toLowerCase();for(const r of (store.get('jr_top')||[]))if(r&&r.dev===MYDEV&&r.me!==false&&lo(r.name)===lo(myName)){P.games++;if(r.win)P.wins++;P.best=Math.max(P.best,r.score||0);const d=r.diff||'medium';(P.byD[d]=P.byD[d]||{g:0,w:0}).g++;if(r.win)P.byD[d].w++;if(r.ch)P.chs[r.ch]=(P.chs[r.ch]||0)+1;if(r.t&&r.t<P.since)P.since=r.t}
+    store.set('jr_prof',P)}return P}
+function profSave(){if(!S||!S.over)return;const k=mySeat();if(k<0)return;const P=profGet();if(S.gid&&P.seen.includes(S.gid))return;
+  const q=S.players[k],rank=S.players.map((x,j)=>({j,w:x.out?-1:worth(j)})).sort((a,b)=>b.w-a.w),place=rank.findIndex(r=>r.j===k)+1,win=place===1,score=Math.max(0,Math.floor(q.out?0:worth(k))),d=S.diff||'medium',o=q.st||{};
+  P.games++;if(win)P.wins++;P.best=Math.max(P.best,score);(P.byD[d]=P.byD[d]||{g:0,w:0}).g++;if(win)P.byD[d].w++;P.chs[q.ch]=(P.chs[q.ch]||0)+1;
+  for(const x of STK)P.tot[x]=(P.tot[x]||0)+(o[x]||0);for(const[n,v]of Object.entries(o.c||{}))P.c[n]=(P.c[n]||0)+v;P.maxBuy=Math.max(P.maxBuy||0,o.maxBuy||0);
+  const mine=COUNTRIES.filter(i=>S.own[i]===k);P.houses+=mine.reduce((a,i)=>a+Math.min(4,S.h[i]),0);P.lms+=mine.filter(i=>S.h[i]===5).length;P.maxWorth=Math.max(P.maxWorth||0,score);
+  P.last.unshift({t:Date.now(),d,place,n:S.players.length,score,ch:q.ch,online:!!ONLINE,out:!!q.out});P.last=P.last.slice(0,8);if(S.gid)P.seen=[S.gid].concat(P.seen).slice(0,30);store.set('jr_prof',P)}
+const LVL=[[0,'Turist','🧳'],[150,'Backpacker','🎒'],[400,'Resenär','🧭'],[800,'Upptäcktsresande','🗺️'],[1400,'Globetrotter','🌍'],[2200,'Världsresenär','✈️'],[3400,'Legend','👑']];
+function showProfile(){const P=profGet(),M=medalCount(),xp=P.games*50+P.wins*150+M*40+Math.floor((P.tot.qr||0)*5);let li=0;LVL.forEach((l,j)=>{if(xp>=l[0])li=j});
+  const L=LVL[li],N=LVL[li+1],pct=N?Math.round((xp-L[0])/(N[0]-L[0])*100):100,T=P.tot,fmt=n=>Math.round(n||0).toLocaleString('sv-SE'),wr=P.games?Math.round(P.wins/P.games*100):0;
+  const favCh=Object.entries(P.chs).sort((a,b)=>b[1]-a[1])[0],favC=Object.entries(P.c).sort((a,b)=>b[1]-a[1])[0],chObj=CH.find(c=>c.id===(favCh?favCh[0]:optHum[0].ch))||CH[0];
+  const fc=favC?COUNTRIES.find(i=>nm(i)===favC[0]):null,km=(T.steps||0)*1250,laps=km/40075,qt=(T.qr||0)+(T.qw||0),qp=qt?Math.round((T.qr||0)/qt*100):0,at=(T.atkW||0)+(T.atkL||0);
+  const tile=(e,v,l)=>`<div class="pt"><div class="pe">${e}</div><b>${v}</b><span>${l}</span></div>`;
+  const row=(e,l,v)=>`<div class="pr"><span>${e} ${l}</span><b>${v}</b></div>`;
+  const dbar=(d,n)=>{const x=P.byD[d]||{g:0,w:0},p=x.g?Math.round(x.w/x.g*100):0;return`<div class="pd"><span>${n}</span><div class="pbar"><i style="width:${p}%"></i></div><b>${x.w}/${x.g}</b></div>`};
+  const fun=[laps>=1?`Du har rest ${laps.toFixed(1).replace('.',',')} varv runt jorden 🌍`:`Du har rest ${fmt(km)} km – ${Math.round(laps*100)} % av ett varv runt jorden`,
+    T.sixes?`Du har slagit ${fmt(T.sixes)} sexor 🎲`:'',T.earned?`Andra har betalat ${fmt(T.earned)} kr till dig i avgifter 💰`:'',T.blitz?`Du har gjort ${T.blitz} blixtkonkurs${T.blitz>1?'er':''} ⚡`:'',
+    favC?`Du har köpt ${favC[0]} ${favC[1]} gånger – det måste vara ditt favoritland!`:''].filter(Boolean);
+  const dn={easy:'Lätt',medium:'Medel',hard:'Svår'},ago=t=>{const d=Math.floor((Date.now()-t)/864e5);return d<1?'idag':d<2?'igår':`${d} dagar sedan`};
+  $('profCard').innerHTML=`<button class="x" id="profX" aria-label="Stäng">✕</button>
+  <div class="phead">${charSVG(chObj.id,'#3b82f6','big')}<div><h2 style="margin:0">${esc(myName||'Spelare 1')}</h2><div class="plv">${L[2]} ${L[1]}</div>
+   <div class="pbar xp"><i style="width:${pct}%"></i></div><small>${fmt(xp)} XP${N?` · ${fmt(N[0]-xp)} kvar till ${N[2]} ${N[1]}`:' · högsta nivån!'}</small></div></div>
+  <div class="ptiles">${tile('🎮',P.games,'spel')}${tile('🏆',P.wins,'vinster')}${tile('📈',wr+' %','vinstprocent')}${tile('⭐',fmt(P.best),'bästa resultat')}</div>
+  ${fun.length?`<div class="pfun">💡 ${fun[Math.floor(rnd01()*fun.length)]}</div>`:''}
+  <h3>Vinster per svårighet</h3>${dbar('easy','Lätt')}${dbar('medium','Medel')}${dbar('hard','Svår')}
+  <h3>✈️ Resor</h3>${row('🌍','Rest',fmt(km)+' km')}${row('🎲','Tärningsslag',fmt(T.rolls))}${row('6️⃣','Sexor',fmt(T.sixes))}${row('🎯','Dubbelslag',fmt(T.dbl))}${row('🎡','Lyckohjul',fmt(T.wheels))}
+  <h3>💼 Affärer</h3>${row('🏳️','Länder köpta',fmt(T.bought))}${row('🏠','Hus byggda',fmt(P.houses))}${row('🏛️','Landmärken',fmt(P.lms))}${row('🔨','Auktioner vunna',fmt(T.auctions))}${row('🤝','Affärer',fmt(T.deals))}${row('💰','Intjänat på avgifter',fmt(T.earned)+' kr')}${row('💸','Betalat i avgifter',fmt(T.paid)+' kr')}${row('🏷️','Dyraste köpet',fmt(P.maxBuy)+' kr')}
+  <h3>⚔️ Militär</h3>${row('💥','Anfall vunna',`${fmt(T.atkW)} av ${fmt(at)}`)}${row('🎯','Fullträffar',fmt(T.crits))}${row('🛡️','Försvar som höll',fmt(T.defW))}${row('💼','Konkurser orsakade',fmt(T.kos))}${row('⚡','Blixtkonkurser',fmt(T.blitz))}
+  <h3>📚 Frågesport</h3>${row('✅','Rätt svar',`${fmt(T.qr)} av ${fmt(qt)}${qt?` (${qp} %)`:''}`)}${row('✨','Förmågor använda',fmt(T.ab))}
+  <h3>❤️ Favoriter</h3>${row('🧸','Mest spelad figur',favCh?`${chObj.n} (${favCh[1]} spel)`:'–')}${row('🗺️','Mest köpta land',favC?`${fc!=null?SQ[fc].f+' ':''}${favC[0]} (${favC[1]})`:'–')}${row('🏅','Medaljer',`${M} av ${MEDALS.length}`)}
+  <h3>🕓 Senaste spelen</h3>${P.last.length?P.last.map(g=>`<div class="pg">${charSVG(g.ch,'#3b82f6','mini')}<span>${g.place===1?'🥇':g.place===2?'🥈':g.place===3?'🥉':'🎖️'} Plats ${g.place} av ${g.n}<small>${dn[g.d]||''}${g.online?' · 🌐 online':''} · ${ago(g.t)}</small></span><b>${fmt(g.score)}</b></div>`).join(''):'<p style="opacity:.7">Inga spel än – starta en resa!</p>'}
+  <p style="font-size:12px;opacity:.6;margin-top:12px">Statistiken sparas på den här mobilen sedan ${new Date(P.since).toLocaleDateString('sv-SE')}.</p>`;
+  $('ovProfile').hidden=false;$('profX').onclick=()=>{sfx('tap');$('ovProfile').hidden=true}}
+
+try{profGet()}catch(e){}
 let topTab=FIREBASE_CONFIG?'world':'local',topDiff='all',topCache=null;
 async function showTop(){const card=$('topCard');$('ovTop').hidden=false;
   const tabs=FIREBASE_CONFIG?`<div class="seg" id="tTab"><button data-v="world" aria-pressed="${topTab==='world'}">🌍 Världen</button><button data-v="local" aria-pressed="${topTab==='local'}">📱 Den här mobilen</button></div>`:'';
@@ -1446,6 +1501,7 @@ async function showTop(){const card=$('topCard');$('ovTop').hidden=false;
 $('topCard').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sfx('tap');if(b.id==='topClose'){$('ovTop').hidden=true;return}
   const sg=b.closest('.seg');if(!sg)return;if(sg.id==='tTab'){topTab=b.dataset.v;topCache=null}else topDiff=b.dataset.v;showTop()});
 $('topBtn').onclick=()=>{sfx('tap');topCache=null;showTop()};
+$('profBtn').onclick=()=>{sfx('tap');showProfile()};
 $('ovTop').addEventListener('click',e=>{if(e.target.id==='ovTop')$('ovTop').hidden=true});
 
 /* ===================== CHATT (bara online) ===================== */
