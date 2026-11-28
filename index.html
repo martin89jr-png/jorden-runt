@@ -443,6 +443,7 @@ body{background:radial-gradient(120% 70% at 50% -10%,#3f6fd1 0%,#24407e 45%,#162
   <li><b>Lyckohjulet:</b> passerar du Flygplatsen får du snurra hjulet. Pengar, extra slag, diplomatpass, sabotagekort – eller en ficktjuv!</li>
   <li><b>Sabotagekort ⚡:</b> spela under din tur. Strejk stänger av avgiften i ett land i två rundor, tullkontroll tar 100 kr från en spelare.</li>
   <li><b>Militär ⚔️:</b> varje land du äger ger styrka – rika länder mer än fattiga. En kasern 🪖 (kräver minst 2 hus i landet) ger +3. En gång per tur kan du betala 100 kr och anfalla ett hus hos någon annan. Båda slår en tärning och lägger till sin styrka – vinner du förstörs ett hus. <b>En 6:a är alltid fullträff</b> och förstör två hus.</li>
+  <li><b>Konkursbonus 💼:</b> sätter du någon i konkurs får du en bonus. Ju tidigare i spelet, desto större – och mer på svårare nivå. Under första tredjedelen av spelet blir det en ⚡ Blixtkonkurs: 500 kr på Lätt, 900 kr på Medel och 1 500 kr på Svår.</li>
   <li><b>Länders egenskaper 🌍:</b> varje land har bonus i anfall och/eller försvar, t.ex. Bergsland +2 i försvar och Supermakt +2 i anfall. Tryck på ett land för att se dess egenskap.</li>
   <li><b>Mur 🧱:</b> (kräver minst 4 hus) tar emot anfallen istället för husen – 2 lager, 3 i bergsländer. Varje lyckat anfall spräcker ett lager och en 6:a krossar hela muren. Ett FN-kort 🇺🇳 stoppar ett anfall helt.</li>
   <li><b>Förmågor ✨:</b> varje figur har en egen förmåga, t.ex. Kattens Nio liv eller Drakens Eldsprut. Förmågan kan bara användas när du har ett <b>förmågekort ✨</b>. Kort vinner du på lyckohjulet, i vykorten eller genom att svara rätt på tre bonusfrågor i rad. Tryck sedan på figurens knapp i mitten av brädet.</li>
@@ -796,9 +797,15 @@ function raise(p,amt){const k=idx(p),mine=()=>S.own.map((o,i)=>o===k?i:-1).filte
 function pay(p,amt,to,pot){if(p.out)return;if(p.money<amt)raise(p,amt);sfx('pay');
   if(p.money<amt){const got=Math.max(0,p.money);if(to!=null)S.players[to].money+=got;else if(pot)S.pot+=got;bankrupt(p,to);return}
   p.money-=amt;if(to!=null)S.players[to].money+=amt;else if(pot)S.pot+=amt}
+/* konkursbonus: större ju tidigare i spelet och ju svårare nivå */
+const KO_BASE={easy:250,medium:450,hard:750};
+function koBonus(){const len=S.maxR||30,fr=S.round/len,base=KO_BASE[S.diff]||450;
+  const [f,n,e]=fr<=1/3?[2,'Blixtkonkurs','⚡']:fr<=2/3?[1,'Konkursbonus','💼']:[.5,'Sen konkursbonus','💼'];return{v:Math.round(base*f/10)*10,f,n,e}}
 function bankrupt(p,to){const k=idx(p);p.out=true;p.money=0;p.jail=0;const heir=to!=null&&!S.players[to].out?to:-1;
   S.own.forEach((o,i)=>{if(o===k){S.h[i]=0;if(heir>=0)S.own[i]=heir;else{S.own[i]=-1;S.mort[i]=false;if(S.bar)delete S.bar[i];if(S.wall)delete S.wall[i]}}});
   log(`${p.name} har gått i konkurs${heir>=0?` – ${S.players[heir].name==='Du'?'du':S.players[heir].name} tar över länderna`:''}.`);
+  if(heir>=0){const b=koBonus(),h=S.players[heir];h.money+=b.v;log(`${b.e} ${h.name} får ${b.n}: +${b.v} kr!`);toast(`${b.e} <b>${b.n}!</b> ${h.name} får +${b.v} kr för att ha satt ${p.name} i konkurs`);
+    if(!h.ai){sfx('win');confetti(innerWidth/2,innerHeight*.4,b.f>=2?160:80)}}
   if(k===S.cur){S.phase='end';S.again=false}}
 function buy(p,i){p.money-=SQ[i].p;S.own[i]=idx(p);log(`${p.name} köper ${nm(i)} för ${SQ[i].p} kr!`);sfx('buy');checkOwn(idx(p));
   const c=document.querySelector(`.cell[data-sq="${i}"]`);if(c){const r=c.getBoundingClientRect();confetti(r.left+r.width/2,r.top+r.height/2,p.ai?20:60)}}
