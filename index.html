@@ -1297,7 +1297,7 @@ if(myName)optHum[0].name=myName;store.set('jr_oname',myName);
 let renT=null,renFrom=null;
 function setMyName(v,el){v=String(v).slice(0,14);const t=v.trim();const old=myName;if(renFrom==null)renFrom=old;myName=t;optHum[0].name=v;store.set('jr_me',t);store.set('jr_oname',t);oName=t;saveHum();
   clearTimeout(renT);renT=setTimeout(()=>{const from=renFrom;renFrom=null;if(from&&t&&from!==t)renameHistory(from,t)},900)}
-async function renameHistory(from,to){const lo=x=>String(x||'').toLowerCase(),mine=[];
+async function renameHistory(from,to){setTimeout(()=>{try{bakSave()}catch(e){}},50);const lo=x=>String(x||'').toLowerCase(),mine=[];
   const top=(store.get('jr_top')||[]).map(r=>{if(r&&r.dev===MYDEV&&lo(r.name)===lo(from)&&(r.me!==false)){mine.push(r);return{...r,name:to}}return r});store.set('jr_top',top);
   if(!FIREBASE_CONFIG)return;try{await fbInit();const sn=await FB.get(FB.ref(FB.db,'rooms/_top/scores'));const all=sn.val()||{};
     for(const[key,r]of Object.entries(all)){if(!r||lo(r.name)!==lo(from))continue;if(r.dev===MYDEV||mine.some(m=>m.t===r.t&&m.score===r.score))await FB.update(FB.ref(FB.db,`rooms/_top/scores/${key}`),{name:to}).catch(()=>{})}
@@ -1444,20 +1444,24 @@ const unesc=t=>String(t??'').replace(/&#(\d+);/g,(m,c)=>String.fromCharCode(+c))
 function recordScores(){if(!S||S.recorded)return;try{profGet()}catch(e){}S.recorded=true;const t=Date.now(),hum=S.players.map((q,k)=>({q,k})).filter(x=>!x.q.ai);
   const rank=S.players.map((q,k)=>({k,w:q.out?-1:worth(k)})).sort((a,b)=>b.w-a.w),winner=rank[0].k;
   const rows=hum.map(({q,k})=>({...(q.dev===MYDEV&&(ONLINE||k===0)?{dev:MYDEV}:{}),name:unesc(q.tn||q.name).slice(0,14)||'Spelare',ch:q.ch,score:Math.max(0,Math.floor(q.out?0:worth(k))),win:k===winner,diff:S.diff||'medium',fast:!!S.fast,len:S.maxR||0,online:!!ONLINE,t}));
-  const local=(store.get('jr_top')||[]).concat(rows.map(r=>({...r,me:r.dev===MYDEV,dev:MYDEV}))).sort((a,b)=>b.score-a.score).slice(0,100);store.set('jr_top',local);
+  const local=(store.get('jr_top')||[]).concat(rows.map(r=>({...r,me:r.dev===MYDEV,dev:MYDEV}))).sort((a,b)=>b.score-a.score).slice(0,1000);store.set('jr_top',local);
   if(FIREBASE_CONFIG)fbInit().then(()=>{for(const r of rows)FB.push(FB.ref(FB.db,'rooms/_top/scores'),r).catch(()=>{})}).catch(()=>{})}
 
 /* ---- profil ---- */
 const STK=['rolls','sixes','dbl','steps','bought','auctions','deals','paid','earned','qr','qw','atkW','atkL','crits','defW','kos','blitz','koKr','ab','wheels'];
 function profGet(){let P=store.get('jr_prof');if(!P){P={games:0,wins:0,best:0,byD:{},chs:{},c:{},tot:{},last:[],seen:[],houses:0,lms:0,maxBuy:0,maxWorth:0,since:Date.now()};
-    const lo=x=>String(x||'').toLowerCase();for(const r of (store.get('jr_top')||[]))if(r&&r.dev===MYDEV&&r.me!==false&&lo(r.name)===lo(myName)){P.games++;if(r.win)P.wins++;P.best=Math.max(P.best,r.score||0);const d=r.diff||'medium';(P.byD[d]=P.byD[d]||{g:0,w:0}).g++;if(r.win)P.byD[d].w++;if(r.ch)P.chs[r.ch]=(P.chs[r.ch]||0)+1;if(r.t&&r.t<P.since)P.since=r.t}
-    store.set('jr_prof',P)}return P}
+    const lo=x=>String(x||'').toLowerCase();for(const r of (store.get('jr_top')||[]))if(r&&r.dev===MYDEV&&r.me!==false&&lo(r.name)===lo(myName)){P.games++;if(r.win)P.wins++;P.best=Math.max(P.best,r.score||0);const d=r.diff||'medium';(P.byD[d]=P.byD[d]||{g:0,w:0}).g++;if(r.win)P.byD[d].w++;if(r.ch)P.chs[r.ch]=(P.chs[r.ch]||0)+1;if(r.t&&r.t<P.since)P.since=r.t;P.last.push({t:r.t||0,d:r.diff||'medium',place:r.win?1:0,n:0,score:r.score||0,ch:r.ch,online:!!r.online})}
+    P.last.sort((a,b)=>b.t-a.t);
+    P.v2=1;store.set('jr_prof',P)}
+  if(!P.v2){const lo=x=>String(x||'').toLowerCase(),have=new Set(P.last.map(g=>g.t));for(const r of (store.get('jr_top')||[]))if(r&&r.dev===MYDEV&&r.me!==false&&lo(r.name)===lo(myName)&&!P.last.some(g=>Math.abs(g.t-r.t)<120000)){P.last.push({t:r.t||0,d:r.diff||'medium',place:r.win?1:0,n:0,score:r.score||0,ch:r.ch,online:!!r.online})}
+    P.last.sort((a,b)=>b.t-a.t);P.v2=1;store.set('jr_prof',P)}
+  return P}
 function profSave(){if(!S||!S.over)return;const k=mySeat();if(k<0)return;const P=profGet();if(S.gid&&P.seen.includes(S.gid))return;
   const q=S.players[k],rank=S.players.map((x,j)=>({j,w:x.out?-1:worth(j)})).sort((a,b)=>b.w-a.w),place=rank.findIndex(r=>r.j===k)+1,win=place===1,score=Math.max(0,Math.floor(q.out?0:worth(k))),d=S.diff||'medium',o=q.st||{};
   P.games++;if(win)P.wins++;P.best=Math.max(P.best,score);(P.byD[d]=P.byD[d]||{g:0,w:0}).g++;if(win)P.byD[d].w++;P.chs[q.ch]=(P.chs[q.ch]||0)+1;
   for(const x of STK)P.tot[x]=(P.tot[x]||0)+(o[x]||0);for(const[n,v]of Object.entries(o.c||{}))P.c[n]=(P.c[n]||0)+v;P.maxBuy=Math.max(P.maxBuy||0,o.maxBuy||0);
   const mine=COUNTRIES.filter(i=>S.own[i]===k);P.houses+=mine.reduce((a,i)=>a+Math.min(4,S.h[i]),0);P.lms+=mine.filter(i=>S.h[i]===5).length;P.maxWorth=Math.max(P.maxWorth||0,score);
-  P.last.unshift({t:Date.now(),d,place,n:S.players.length,score,ch:q.ch,online:!!ONLINE,out:!!q.out});P.last=P.last.slice(0,8);if(S.gid)P.seen=[S.gid].concat(P.seen).slice(0,30);store.set('jr_prof',P)}
+  P.last.unshift({t:Date.now(),d,place,n:S.players.length,score,ch:q.ch,online:!!ONLINE,out:!!q.out});P.last=P.last.slice(0,500);if(S.gid)P.seen=[S.gid].concat(P.seen).slice(0,30);store.set('jr_prof',P);bakSave()}
 const LVL=[[0,'Turist','🧳'],[150,'Backpacker','🎒'],[400,'Resenär','🧭'],[800,'Upptäcktsresande','🗺️'],[1400,'Globetrotter','🌍'],[2200,'Världsresenär','✈️'],[3400,'Legend','👑']];
 function showProfile(){const P=profGet(),M=medalCount(),xp=P.games*50+P.wins*150+M*40+Math.floor((P.tot.qr||0)*5);let li=0;LVL.forEach((l,j)=>{if(xp>=l[0])li=j});
   const L=LVL[li],N=LVL[li+1],pct=N?Math.round((xp-L[0])/(N[0]-L[0])*100):100,T=P.tot,fmt=n=>Math.round(n||0).toLocaleString('sv-SE'),wr=P.games?Math.round(P.wins/P.games*100):0;
@@ -1481,9 +1485,29 @@ function showProfile(){const P=profGet(),M=medalCount(),xp=P.games*50+P.wins*150
   <h3>⚔️ Militär</h3>${row('💥','Anfall vunna',`${fmt(T.atkW)} av ${fmt(at)}`)}${row('🎯','Fullträffar',fmt(T.crits))}${row('🛡️','Försvar som höll',fmt(T.defW))}${row('💼','Konkurser orsakade',fmt(T.kos))}${row('⚡','Blixtkonkurser',fmt(T.blitz))}
   <h3>📚 Frågesport</h3>${row('✅','Rätt svar',`${fmt(T.qr)} av ${fmt(qt)}${qt?` (${qp} %)`:''}`)}${row('✨','Förmågor använda',fmt(T.ab))}
   <h3>❤️ Favoriter</h3>${row('🧸','Mest spelad figur',favCh?`${chObj.n} (${favCh[1]} spel)`:'–')}${row('🗺️','Mest köpta land',favC?`${fc!=null?SQ[fc].f+' ':''}${favC[0]} (${favC[1]})`:'–')}${row('🏅','Medaljer',`${M} av ${MEDALS.length}`)}
-  <h3>🕓 Senaste spelen</h3>${P.last.length?P.last.map(g=>`<div class="pg">${charSVG(g.ch,'#3b82f6','mini')}<span>${g.place===1?'🥇':g.place===2?'🥈':g.place===3?'🥉':'🎖️'} Plats ${g.place} av ${g.n}<small>${dn[g.d]||''}${g.online?' · 🌐 online':''} · ${ago(g.t)}</small></span><b>${fmt(g.score)}</b></div>`).join(''):'<p style="opacity:.7">Inga spel än – starta en resa!</p>'}
+  <h3>🕓 Senaste spelen <small style="font:400 13px Nunito,sans-serif;opacity:.6">(${P.last.length} sparade)</small></h3>${P.last.length?P.last.slice(0,profAll?500:10).map(g=>`<div class="pg">${charSVG(g.ch,'#3b82f6','mini')}<span>${g.place===1?'🥇':g.place===2?'🥈':g.place===3?'🥉':'🎖️'} ${g.n?`Plats ${g.place} av ${g.n}`:g.place===1?'Vinst':'Spelat'}<small>${dn[g.d]||''}${g.online?' · 🌐 online':''} · ${ago(g.t)}</small></span><b>${fmt(g.score)}</b></div>`).join('')+(P.last.length>10&&!profAll?'<button class="big alt" id="profMore" style="margin-top:8px">Visa alla spel</button>':''):'<p style="opacity:.7">Inga spel än – starta en resa!</p>'}
+  ${FIREBASE_CONFIG?`<h3>☁️ Säkerhetskopia</h3><p style="font-size:14px;font-weight:400;margin:0 0 6px">Allt sparas automatiskt i molnet. Byter du mobil – eller öppnar spelet från hemskärmen istället för webbläsaren – skriver du in din kod här så kommer allt tillbaka.</p>
+  <div class="pr"><span>🔑 Din kod</span><b style="font:600 18px Fredoka,sans-serif;letter-spacing:1px;color:#7c3aed;user-select:all">${bakCode()}</b></div>
+  <div style="display:flex;gap:6px;margin-top:8px"><input class="inp" id="bakIn" maxlength="9" placeholder="JR-XXXXXX" style="flex:1;text-transform:uppercase"><button class="big" id="bakGo" style="width:auto;padding:0 14px">Återställ</button></div><div id="bakMsg" style="font-size:13px;margin-top:4px;min-height:18px"></div>`:''}
   <p style="font-size:12px;opacity:.6;margin-top:12px">Statistiken sparas på den här mobilen sedan ${new Date(P.since).toLocaleDateString('sv-SE')}.</p>`;
-  $('ovProfile').hidden=false;$('profX').onclick=()=>{sfx('tap');$('ovProfile').hidden=true}}
+  $('ovProfile').hidden=false;$('profX').onclick=()=>{sfx('tap');profAll=false;$('ovProfile').hidden=true};
+  const pm=$('profMore');if(pm)pm.onclick=()=>{profAll=true;showProfile()};
+  const bg=$('bakGo');if(bg)bg.onclick=async()=>{const c=$('bakIn').value.trim().toUpperCase().replace(/^JR-?/,'');const m=$('bakMsg');if(c.length!==6){m.textContent='Skriv koden, t.ex. JR-AB12CD.';return}
+    m.textContent='Hämtar…';try{const n=await bakRestore(c);m.textContent=`✅ Återställt! ${n} spel finns nu i din profil.`;setTimeout(showProfile,900)}catch(e){m.textContent='❌ '+(e.message||'Kunde inte hämta.')}}}
+/* ---- säkerhetskopia i molnet ---- */
+let profAll=false,bakT=null;
+function bakCode(){let c=store.get('jr_code');if(!c){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';c='';for(let k=0;k<6;k++)c+=A[Math.floor(rnd01()*A.length)];store.set('jr_code',c)}return 'JR-'+c}
+function bakData(){const lo=x=>String(x||'').toLowerCase();return{v:1,t:Date.now(),name:myName,prof:profGet(),med:MED,hum:optHum,top:(store.get('jr_top')||[]).filter(r=>r&&r.dev===MYDEV)}}
+function bakSave(){if(!FIREBASE_CONFIG)return;clearTimeout(bakT);bakT=setTimeout(async()=>{try{await fbInit();await FB.set(FB.ref(FB.db,'rooms/_prof/'+bakCode().slice(3)),JSON.stringify(bakData()))}catch(e){}},1500)}
+async function bakRestore(c){await fbInit();const sn=await FB.get(FB.ref(FB.db,'rooms/_prof/'+c));if(!sn.exists())throw new Error('Hittade ingen profil med den koden.');
+  const R=JSON.parse(sn.val()),L=profGet(),RP=R.prof||{};
+  // slå ihop: ta den profil som har flest spel, lägg ihop historik och medaljer
+  const P=(RP.games||0)>=(L.games||0)?RP:L,seen=new Set();P.last=[...(L.last||[]),...(RP.last||[])].filter(g=>{const k=g.t+':'+g.score;if(seen.has(k))return false;seen.add(k);return true}).sort((a,b)=>b.t-a.t).slice(0,500);
+  P.seen=[...new Set([...(L.seen||[]),...(RP.seen||[])])].slice(0,60);P.since=Math.min(L.since||Date.now(),RP.since||Date.now());store.set('jr_prof',P);
+  for(const[k,v]of Object.entries(R.med||{}))if(!MED[k])MED[k]=v;store.set('jr_medals',MED);
+  const top=store.get('jr_top')||[],tk=new Set(top.map(r=>r.t+':'+r.score+':'+r.name));for(const r of (R.top||[]))if(!tk.has(r.t+':'+r.score+':'+r.name))top.push({...r,dev:MYDEV});store.set('jr_top',top.sort((a,b)=>b.score-a.score).slice(0,1000));
+  if(R.name&&!myName)setMyName(R.name);store.set('jr_code',c);renderHumans();bakSave();return P.last.length}
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 
 try{profGet()}catch(e){}
 let topTab=FIREBASE_CONFIG?'world':'local',topDiff='all',topCache=null;
