@@ -1241,6 +1241,16 @@ function showEnd(){const rank=S.players.map((q,k)=>({q,k,w:q.out?-1:worth(k)})).
 /* ---- meny ---- */
 let optDiff=store.get('jr_diff')||'medium',optAI=store.get('jr_ai')??2,optLen=store.get('jr_len')??20,optNH=store.get('jr_nh')||1;
 let optHum=store.get('jr_hum')||[];for(let k=0;k<4;k++){if(!optHum[k])optHum[k]={name:'Spelare '+(k+1),ch:CH[k].id};const c=CH.find(x=>x.id===optHum[k].ch);if(!c||!unlocked(c))optHum[k].ch=CH.find(x=>unlocked(x)&&!optHum.some((h,j)=>j!==k&&h&&h.ch===x.id)).id}
+let myName=(()=>{let n=store.get('jr_me');if(n==null){n=store.get('jr_oname')||'';if(!n&&optHum[0]&&!/^Spelare \d$/.test(optHum[0].name||''))n=optHum[0].name||'';store.set('jr_me',n)}return String(n).slice(0,14)})();
+if(myName)optHum[0].name=myName;store.set('jr_oname',myName);
+let renT=null,renFrom=null;
+function setMyName(v,el){v=String(v).slice(0,14);const t=v.trim();const old=myName;if(renFrom==null)renFrom=old;myName=t;optHum[0].name=v;store.set('jr_me',t);store.set('jr_oname',t);oName=t;saveHum();
+  clearTimeout(renT);renT=setTimeout(()=>{const from=renFrom;renFrom=null;if(from&&t&&from!==t)renameHistory(from,t)},900)}
+async function renameHistory(from,to){const lo=x=>String(x||'').toLowerCase(),mine=[];
+  const top=(store.get('jr_top')||[]).map(r=>{if(r&&r.dev===MYDEV&&lo(r.name)===lo(from)&&(r.me!==false)){mine.push(r);return{...r,name:to}}return r});store.set('jr_top',top);
+  if(!FIREBASE_CONFIG)return;try{await fbInit();const sn=await FB.get(FB.ref(FB.db,'rooms/_top/scores'));const all=sn.val()||{};
+    for(const[key,r]of Object.entries(all)){if(!r||lo(r.name)!==lo(from))continue;if(r.dev===MYDEV||mine.some(m=>m.t===r.t&&m.score===r.score))await FB.update(FB.ref(FB.db,`rooms/_top/scores/${key}`),{name:to}).catch(()=>{})}
+    topCache=null}catch(e){}}
 let setAI=()=>{};
 function seg(id,val,set){const el=$(id);const paint=()=>el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==String(val)));paint();
   el.onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;val=isNaN(+b.dataset.v)?b.dataset.v:+b.dataset.v;set(val);paint();sfx('tap')};return v=>{val=v;paint()}}
@@ -1254,7 +1264,7 @@ function renderHumans(){const one=optNH===1;
   }
 $('humans').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(!b)return;const k=+b.dataset.h,c=b.dataset.c;
   const other=optHum.slice(0,optNH).findIndex((h,j)=>j!==k&&h.ch===c);if(other>=0)optHum[other].ch=optHum[k].ch;optHum[k].ch=c;saveHum();renderHumans();sfx('tap')});
-$('humans').addEventListener('input',e=>{const k=e.target.dataset.h;if(k==null)return;optHum[+k].name=e.target.value;saveHum()});
+$('humans').addEventListener('input',e=>{const k=e.target.dataset.h;if(k==null)return;if(+k===0)setMyName(e.target.value);else{optHum[+k].name=e.target.value;saveHum()}});
 seg('segDiff',optDiff,v=>{optDiff=v;store.set('jr_diff',v)});
 setAI=seg('segAI',optAI,v=>{optAI=v;store.set('jr_ai',v);renderHumans()});
 seg('segH',optNH,v=>{optNH=v;const used=[];optHum.slice(0,v).forEach(h=>{if(used.includes(h.ch))h.ch=CH.map(c=>c.id).find(c=>!used.includes(c));used.push(h.ch)});saveHum();renderHumans()});
@@ -1320,11 +1330,11 @@ function clientState(str){if(!str)return;let o;try{o=JSON.parse(str)}catch(e){re
 function unsubAll(){unsub.forEach(f=>{try{f()}catch(e){}});unsub=[]}
 function onlineView(html){$('onlineCard').innerHTML=html;$('ovOnline').hidden=false;$('ovMenu').hidden=true}
 const oMsg=t=>{const m=$('oMsg');if(m)m.textContent=t};
-function readName(){const el=$('oName');oName=(el?el.value:oName).trim().slice(0,14);if(!oName){oMsg('Skriv ditt namn först.');return false}store.set('jr_oname',oName);return true}
+function readName(){const el=$('oName');const v=(el?el.value:oName).trim().slice(0,14);if(!v){oMsg('Skriv ditt namn först.');return false}if(v!==myName){setMyName(v);renderHumans()}oName=v;return true}
 function onlineHome(msg=''){const rej=store.get('jr_online');
   const chars=CH.filter(unlocked).map(c=>`<button data-och="${c.id}" aria-pressed="${oCh===c.id}" aria-label="${c.n}">${charSVG(c.id,PC[0],'')}</button>`).join('');
   onlineView(`<h2>🌐 Spela online</h2><p>Spela med kompisar på var sin mobil. En skapar spelet och delar koden med de andra.</p>
-  <div class="lbl">Ditt namn</div><input class="inp" id="oName" maxlength="14" value="${esc(oName)}" placeholder="Skriv ditt namn">
+  <div class="lbl">Ditt namn</div><input class="inp" id="oName" maxlength="14" value="${esc(myName)}" placeholder="Skriv ditt namn"><div class="abl" style="opacity:.7">Samma namn som i spelet på den här mobilen. Byter du namn byts det även i dina gamla resultat.</div>
   <div class="lbl">Din figur</div><div class="chars" style="grid-template-columns:repeat(6,minmax(0,1fr))">${chars}</div>
   <button class="big" id="oCreate">Skapa spel</button>
   <div class="lbl" style="margin-top:16px">Gå med i en kompis spel</div><input class="inp code-in" id="oCode" maxlength="4" placeholder="KOD" autocapitalize="characters" autocomplete="off">
@@ -1382,8 +1392,8 @@ $('onlineBtn').hidden=!FIREBASE_CONFIG;$('onlineBtn').onclick=()=>{sfx('tap');if
 const unesc=t=>String(t??'').replace(/&#(\d+);/g,(m,c)=>String.fromCharCode(+c));
 function recordScores(){if(!S||S.recorded)return;S.recorded=true;const t=Date.now(),hum=S.players.map((q,k)=>({q,k})).filter(x=>!x.q.ai);
   const rank=S.players.map((q,k)=>({k,w:q.out?-1:worth(k)})).sort((a,b)=>b.w-a.w),winner=rank[0].k;
-  const rows=hum.map(({q,k})=>({name:unesc(q.tn||q.name).slice(0,14)||'Spelare',ch:q.ch,score:Math.max(0,Math.floor(q.out?0:worth(k))),win:k===winner,diff:S.diff||'medium',fast:!!S.fast,len:S.maxR||0,online:!!ONLINE,t}));
-  const local=(store.get('jr_top')||[]).concat(rows.map(r=>({...r,dev:MYDEV}))).sort((a,b)=>b.score-a.score).slice(0,100);store.set('jr_top',local);
+  const rows=hum.map(({q,k})=>({...(q.dev===MYDEV&&(ONLINE||k===0)?{dev:MYDEV}:{}),name:unesc(q.tn||q.name).slice(0,14)||'Spelare',ch:q.ch,score:Math.max(0,Math.floor(q.out?0:worth(k))),win:k===winner,diff:S.diff||'medium',fast:!!S.fast,len:S.maxR||0,online:!!ONLINE,t}));
+  const local=(store.get('jr_top')||[]).concat(rows.map(r=>({...r,me:r.dev===MYDEV,dev:MYDEV}))).sort((a,b)=>b.score-a.score).slice(0,100);store.set('jr_top',local);
   if(FIREBASE_CONFIG)fbInit().then(()=>{for(const r of rows)FB.push(FB.ref(FB.db,'rooms/_top/scores'),r).catch(()=>{})}).catch(()=>{})}
 let topTab=FIREBASE_CONFIG?'world':'local',topDiff='all',topCache=null;
 async function showTop(){const card=$('topCard');$('ovTop').hidden=false;
@@ -1394,7 +1404,7 @@ async function showTop(){const card=$('topCard');$('ovTop').hidden=false;
   if(topTab==='world'&&FIREBASE_CONFIG){try{await fbInit();if(!topCache){const sn=await FB.get(FB.ref(FB.db,'rooms/_top/scores'));topCache=Object.values(sn.val()||{})}rows=topCache}catch(e){$('tList').innerHTML='<li style="display:block;text-align:center">Kunde inte hämta topplistan just nu.</li>';return}}
   else rows=store.get('jr_top')||[];
   rows=rows.filter(r=>r&&typeof r.score==='number'&&(topDiff==='all'||r.diff===topDiff)).sort((a,b)=>b.score-a.score).slice(0,25);
-  const me=(store.get('jr_oname')||'').toLowerCase(),dn={easy:'Lätt',medium:'Medel',hard:'Svår'};
+  const me=(myName||'').toLowerCase(),dn={easy:'Lätt',medium:'Medel',hard:'Svår'};
   $('tList').innerHTML=rows.length?rows.map((r,n)=>`<li class="${me&&String(r.name).toLowerCase()===me?'me':''}"><b>${n<3?['🥇','🥈','🥉'][n]:n+1}</b>${charSVG(CH.some(c=>c.id===r.ch)?r.ch:'katt',PC[n%4],'')}<span class="tn">${esc(String(r.name).slice(0,14))}${r.win?' 🏆':''}<small>${dn[r.diff]||''}${r.fast?' · snabb':r.len?` · ${r.len} rundor`:' · tills en vinner'}${r.online?' · online':''} · ${new Date(r.t).toLocaleDateString('sv-SE')}</small></span><span class="ts">${Number(r.score).toLocaleString('sv-SE')} kr</span></li>`).join('')
     :'<li style="display:block;text-align:center;opacity:.7">Inga resultat än – spela klart ett parti så hamnar du här!</li>'}
 $('topCard').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sfx('tap');if(b.id==='topClose'){$('ovTop').hidden=true;return}
