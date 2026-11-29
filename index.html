@@ -360,15 +360,16 @@ body{background:radial-gradient(120% 70% at 50% -10%,#3f6fd1 0%,#24407e 45%,#162
 .cell.walled.cracked::after{border-image:repeating-linear-gradient(90deg,#b3bac3 0 4px,transparent 4px 7px,#8f98a3 7px 10px,transparent 10px 12px) 3}
 .logoh{background:none!important;margin:-4px 0 4px}.logoh .logo{display:block;width:min(100%,330px);height:auto;margin:0 auto}
 .prof{position:relative;text-align:left}.prof h3{font:600 16px Fredoka,sans-serif;margin:16px 0 6px}
-.prof .x{position:absolute;top:10px;right:10px;border:0;background:#eef2f8;border-radius:50%;width:34px;height:34px;font-size:16px}
+.prof .pfx{position:absolute;top:10px;right:10px;border:0;background:#eef2f8;border-radius:50%;width:34px;height:34px;font-size:16px}
 .phead{display:flex;gap:12px;align-items:center;margin-bottom:12px}.phead>svg{width:84px;height:96px;flex:none}.phead>div{flex:1;min-width:0}
 .plv{font:600 15px Fredoka,sans-serif;color:#7c3aed;margin:2px 0 6px}
 .pbar{height:10px;background:#e6ebf3;border-radius:6px;overflow:hidden;flex:1}.pbar i{display:block;height:100%;background:linear-gradient(90deg,#3b82f6,#8b5cf6);border-radius:6px}.pbar.xp{margin-bottom:3px}
-.ptiles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.pt{background:#f3f6fc;border-radius:12px;padding:8px 4px;text-align:center}.pt .pe{font-size:18px}.pt b{display:block;font:600 17px Fredoka,sans-serif}.pt span{font-size:11px;opacity:.7}
+.ptiles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.pft{background:#f3f6fc;border-radius:12px;padding:8px 4px;text-align:center}.pft .pe{font-size:18px}.pft b{display:block;font:600 17px Fredoka,sans-serif}.pft span{font-size:11px;opacity:.7}
 .pfun{margin-top:10px;background:linear-gradient(90deg,#fff7e0,#ffeef0);border-radius:12px;padding:9px 11px;font-size:14px}
 .pd{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:14px}.pd>span{width:46px}.pd>b{width:40px;text-align:right}
-.pr{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid #eef1f6;font-size:14px}.pr span{font-weight:600;color:#475569}.pr b{color:#1e293b}
-.pg{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #eef1f6;font-size:14px}.pg svg{width:28px;height:32px;flex:none}.pg span{flex:1}.pg small{display:block;opacity:.65;font-size:12px}
+.pfr{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid #eef1f6;font-size:14px}.pfr span{font-weight:600;color:#475569}.pfr b{color:#1e293b}
+.pfg{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #eef1f6;font-size:14px}.pfg svg{width:28px;height:32px;flex:none}.pfg span{flex:1}.pfg small{display:block;opacity:.65;font-size:12px}
+.tool.abon{box-shadow:0 0 0 3px #ffd23f,0 0 14px rgba(255,210,63,.8);animation:pickg 1s ease-in-out infinite alternate}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <div class="cloud" style="top:8%;animation-duration:70s;animation-delay:-20s"></div>
@@ -1126,7 +1127,7 @@ function midHTML(){const p=curP();let acts='',tools='';
     else if(S.phase==='roll'&&p.jail)acts=`<button class="act" data-act="roll"${dis}>Slå dubbel</button><button class="act alt" data-act="bail"${dis||p.money<50?' disabled':''}>Betala 50</button>${p.free?`<button class="act alt" data-act="free"${dis}>Diplomatpass</button>`:''}`;
     else if(S.phase==='roll')acts=`<button class="act${busy?'':' pulse'}" data-act="roll"${dis}>${S.doubles||p.extra===false&&0?'Slå igen!':'Slå tärningarna'}</button>`;
     else if(S.phase==='end')acts=`<button class="act" data-act="end"${dis}>Avsluta tur</button>`;
-    if(S.phase!=='buy'){if(p.atk>0)tools+=`<button class="tool" data-act="atk"${dis} aria-label="Sabotagekort">⚡<small>${p.atk}</small></button>`;if(!S.atkDone)tools+=`<button class="tool" data-act="war"${dis} aria-label="Anfall">⚔️</button>`;if(!S.peaceDone)tools+=`<button class="tool" data-act="peace"${dis} aria-label="Fredsavtal">🤝</button>`;if(AB[p.ch])tools+=`<button class="tool" data-act="ab"${dis||!abReady(p)?' disabled':''} aria-label="Förmåga: ${AB[p.ch][1]}">${AB[p.ch][0]}${abReady(p)?`<small>${p.abc}</small>`:''}</button>`}}}
+    if(S.phase!=='buy'){if(p.atk>0)tools+=`<button class="tool" data-act="atk"${dis} aria-label="Sabotagekort">⚡<small>${p.atk}</small></button>`;if(!S.atkDone)tools+=`<button class="tool" data-act="war"${dis} aria-label="Anfall">⚔️</button>`;if(!S.peaceDone)tools+=`<button class="tool" data-act="peace"${dis} aria-label="Fredsavtal">🤝</button>`;if(abReady(p))tools+=`<button class="tool abon" data-act="ab"${dis} aria-label="Förmåga: ${AB[p.ch][1]}">${AB[p.ch][0]}<small>${p.abc}</small></button>`}}}
   return `<div class="round">Runda ${S.maxR?Math.min(S.round,S.maxR):S.round}${S.maxR?` av ${S.maxR}`:''} · ${DNAME[S.diff]||'Medel'} · 🏖️ ${S.pot} kr</div>${solo()?'':`<div class="turn" style="font:400 18px 'Lilita One',sans-serif;color:${p.col};text-shadow:0 1px 0 #fff">${p.name}s tur</div>`}
   <div class="who">${charSVG(p.ch,p.col)}<div class="bubble${S.note?' card':''}">${S.note?'💌 '+S.note:(WAIT||S.log[0]||'')}</div></div>
   <div class="drow"><div class="dice">${S.dice.map(dieHTML).join('')}</div>${tools}</div><div class="acts">${acts}</div>`}
@@ -1180,7 +1181,7 @@ function render(){if(!S)return;ensureBoard();const bd=$('board');
   for(let i=0;i<N;i++){const h=cellHTML(SQ[i],i),old=bd.querySelector(`.cell[data-sq="${i}"]`);if(old&&cellCache[i]===h)continue;if(old)old.outerHTML=h;else bd.insertAdjacentHTML('afterbegin',h);cellCache[i]=h}$('mc').innerHTML=midHTML();$('evbar').innerHTML=S.ev&&!S.over?`🌍 <b>Världshändelse:</b> ${S.ev.x}`:'';placeBuildings();placeTokens();publish();
   $('players').innerHTML=S.players.map((q,k)=>{const n=S.own.filter(o=>o===k).length;
     return `<div class="pc${k===S.cur?' cur':''}${q.out?' out':''}" style="--c:${q.col}" data-pc="${k}">${charSVG(q.ch,q.col)}<span class="money">${q.out?'Konkurs':Math.floor(q.money)+' kr'}</span>
-    <small>${q.name}${q.ai&&P(q).n?' ('+P(q).n+')':''}${AB[q.ch]?` · ${AB[q.ch][0]}✨${abLeft(q)}`:''} · ${n} ${n===1?'land':'länder'} · ⚔️${strength(k)}${q.un?' · 🇺🇳'+q.un:''}${q.jail?' · 🛂':''}${q.free?' · 🛂pass':''}${q.atk?' · ⚡'+q.atk:''}</small></div>`}).join('');
+    <small>${q.name}${q.ai&&P(q).n?' ('+P(q).n+')':''}${AB[q.ch]&&abLeft(q)?` · ✨${abLeft(q)} ${AB[q.ch][0]}`:''} · ${n} ${n===1?'land':'länder'} · ⚔️${strength(k)}${q.un?' · 🇺🇳'+q.un:''}${q.jail?' · 🛂':''}${q.free?' · 🛂pass':''}${q.atk?' · ⚡'+q.atk:''}</small></div>`}).join('');
   S.players.forEach((q,k)=>{const d=Math.floor(q.money)-Math.floor(lastMoney[k]??q.money);if(d&&!q.out)floatAt(document.querySelector(`[data-pc="${k}"]`),(d>0?'+':'')+d+' kr',d>0?'#5ee6a0':'#ff8a8a')});
   lastMoney=S.players.map(q=>q.money);
   const vw=viewer(),mine=S.own.map((o,i)=>o===vw?i:-1).filter(i=>i>=0);
@@ -1467,14 +1468,14 @@ function showProfile(){const P=profGet(),M=medalCount(),xp=P.games*50+P.wins*150
   const L=LVL[li],N=LVL[li+1],pct=N?Math.round((xp-L[0])/(N[0]-L[0])*100):100,T=P.tot,fmt=n=>Math.round(n||0).toLocaleString('sv-SE'),wr=P.games?Math.round(P.wins/P.games*100):0;
   const favCh=Object.entries(P.chs).sort((a,b)=>b[1]-a[1])[0],favC=Object.entries(P.c).sort((a,b)=>b[1]-a[1])[0],chObj=CH.find(c=>c.id===(favCh?favCh[0]:optHum[0].ch))||CH[0];
   const fc=favC?COUNTRIES.find(i=>nm(i)===favC[0]):null,km=(T.steps||0)*1250,laps=km/40075,qt=(T.qr||0)+(T.qw||0),qp=qt?Math.round((T.qr||0)/qt*100):0,at=(T.atkW||0)+(T.atkL||0);
-  const tile=(e,v,l)=>`<div class="pt"><div class="pe">${e}</div><b>${v}</b><span>${l}</span></div>`;
-  const row=(e,l,v)=>`<div class="pr"><span>${e} ${l}</span><b>${v}</b></div>`;
+  const tile=(e,v,l)=>`<div class="pft"><div class="pe">${e}</div><b>${v}</b><span>${l}</span></div>`;
+  const row=(e,l,v)=>`<div class="pfr"><span>${e} ${l}</span><b>${v}</b></div>`;
   const dbar=(d,n)=>{const x=P.byD[d]||{g:0,w:0},p=x.g?Math.round(x.w/x.g*100):0;return`<div class="pd"><span>${n}</span><div class="pbar"><i style="width:${p}%"></i></div><b>${x.w}/${x.g}</b></div>`};
   const fun=[laps>=1?`Du har rest ${laps.toFixed(1).replace('.',',')} varv runt jorden 🌍`:`Du har rest ${fmt(km)} km – ${Math.round(laps*100)} % av ett varv runt jorden`,
     T.sixes?`Du har slagit ${fmt(T.sixes)} sexor 🎲`:'',T.earned?`Andra har betalat ${fmt(T.earned)} kr till dig i avgifter 💰`:'',T.blitz?`Du har gjort ${T.blitz} blixtkonkurs${T.blitz>1?'er':''} ⚡`:'',
     favC?`Du har köpt ${favC[0]} ${favC[1]} gånger – det måste vara ditt favoritland!`:''].filter(Boolean);
   const dn={easy:'Lätt',medium:'Medel',hard:'Svår'},ago=t=>{const d=Math.floor((Date.now()-t)/864e5);return d<1?'idag':d<2?'igår':`${d} dagar sedan`};
-  $('profCard').innerHTML=`<button class="x" id="profX" aria-label="Stäng">✕</button>
+  $('profCard').innerHTML=`<button class="pfx" id="profX" aria-label="Stäng">✕</button>
   <div class="phead">${charSVG(chObj.id,'#3b82f6','big')}<div><h2 style="margin:0">${esc(myName||'Spelare 1')}</h2><div class="plv">${L[2]} ${L[1]}</div>
    <div class="pbar xp"><i style="width:${pct}%"></i></div><small>${fmt(xp)} XP${N?` · ${fmt(N[0]-xp)} kvar till ${N[2]} ${N[1]}`:' · högsta nivån!'}</small></div></div>
   <div class="ptiles">${tile('🎮',P.games,'spel')}${tile('🏆',P.wins,'vinster')}${tile('📈',wr+' %','vinstprocent')}${tile('⭐',fmt(P.best),'bästa resultat')}</div>
@@ -1485,9 +1486,9 @@ function showProfile(){const P=profGet(),M=medalCount(),xp=P.games*50+P.wins*150
   <h3>⚔️ Militär</h3>${row('💥','Anfall vunna',`${fmt(T.atkW)} av ${fmt(at)}`)}${row('🎯','Fullträffar',fmt(T.crits))}${row('🛡️','Försvar som höll',fmt(T.defW))}${row('💼','Konkurser orsakade',fmt(T.kos))}${row('⚡','Blixtkonkurser',fmt(T.blitz))}
   <h3>📚 Frågesport</h3>${row('✅','Rätt svar',`${fmt(T.qr)} av ${fmt(qt)}${qt?` (${qp} %)`:''}`)}${row('✨','Förmågor använda',fmt(T.ab))}
   <h3>❤️ Favoriter</h3>${row('🧸','Mest spelad figur',favCh?`${chObj.n} (${favCh[1]} spel)`:'–')}${row('🗺️','Mest köpta land',favC?`${fc!=null?SQ[fc].f+' ':''}${favC[0]} (${favC[1]})`:'–')}${row('🏅','Medaljer',`${M} av ${MEDALS.length}`)}
-  <h3>🕓 Senaste spelen <small style="font:400 13px Nunito,sans-serif;opacity:.6">(${P.last.length} sparade)</small></h3>${P.last.length?P.last.slice(0,profAll?500:10).map(g=>`<div class="pg">${charSVG(g.ch,'#3b82f6','mini')}<span>${g.place===1?'🥇':g.place===2?'🥈':g.place===3?'🥉':'🎖️'} ${g.n?`Plats ${g.place} av ${g.n}`:g.place===1?'Vinst':'Spelat'}<small>${dn[g.d]||''}${g.online?' · 🌐 online':''} · ${ago(g.t)}</small></span><b>${fmt(g.score)}</b></div>`).join('')+(P.last.length>10&&!profAll?'<button class="big alt" id="profMore" style="margin-top:8px">Visa alla spel</button>':''):'<p style="opacity:.7">Inga spel än – starta en resa!</p>'}
+  <h3>🕓 Senaste spelen <small style="font:400 13px Nunito,sans-serif;opacity:.6">(${P.last.length} sparade)</small></h3>${P.last.length?P.last.slice(0,profAll?500:10).map(g=>`<div class="pfg">${charSVG(g.ch,'#3b82f6','mini')}<span>${g.place===1?'🥇':g.place===2?'🥈':g.place===3?'🥉':'🎖️'} ${g.n?`Plats ${g.place} av ${g.n}`:g.place===1?'Vinst':'Spelat'}<small>${dn[g.d]||''}${g.online?' · 🌐 online':''} · ${ago(g.t)}</small></span><b>${fmt(g.score)}</b></div>`).join('')+(P.last.length>10&&!profAll?'<button class="big alt" id="profMore" style="margin-top:8px">Visa alla spel</button>':''):'<p style="opacity:.7">Inga spel än – starta en resa!</p>'}
   ${FIREBASE_CONFIG?`<h3>☁️ Säkerhetskopia</h3><p style="font-size:14px;font-weight:400;margin:0 0 6px">Allt sparas automatiskt i molnet. Byter du mobil – eller öppnar spelet från hemskärmen istället för webbläsaren – skriver du in din kod här så kommer allt tillbaka.</p>
-  <div class="pr"><span>🔑 Din kod</span><b style="font:600 18px Fredoka,sans-serif;letter-spacing:1px;color:#7c3aed;user-select:all">${bakCode()}</b></div>
+  <div class="pfr"><span>🔑 Din kod</span><b style="font:600 18px Fredoka,sans-serif;letter-spacing:1px;color:#7c3aed;user-select:all">${bakCode()}</b></div>
   <div style="display:flex;gap:6px;margin-top:8px"><input class="inp" id="bakIn" maxlength="9" placeholder="JR-XXXXXX" style="flex:1;text-transform:uppercase"><button class="big" id="bakGo" style="width:auto;padding:0 14px">Återställ</button></div><div id="bakMsg" style="font-size:13px;margin-top:4px;min-height:18px"></div>`:''}
   <p style="font-size:12px;opacity:.6;margin-top:12px">Statistiken sparas på den här mobilen sedan ${new Date(P.since).toLocaleDateString('sv-SE')}.</p>`;
   $('ovProfile').hidden=false;$('profX').onclick=()=>{sfx('tap');profAll=false;$('ovProfile').hidden=true};
